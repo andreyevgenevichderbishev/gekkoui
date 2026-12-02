@@ -1,0 +1,9 @@
+<resources>
+    <color name="ui_background">#101A17</color>
+    <color name="ui_surface">#1C2924</color>
+    <color name="ui_text">#E4EEE7</color>
+    <color name="ui_muted">#A4B8AC</color>
+    <color name="ui_accent">#89D9B5</color>
+    <color name="ui_tint">#294A3C</color>
+    <color name="ui_border">#3C5146</color>
+</resources>

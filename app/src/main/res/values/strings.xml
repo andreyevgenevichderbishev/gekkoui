@@ -1,24 +1,101 @@
 <resources>
+    <string name="instructions">Instructions</string>
+    <string name="gekko_manual">Gekko manual</string>
+    <string name="app_help">Help</string>
+    <string name="return_to_app">Return to Gekko UI</string>
+    <string name="transmission_busy">The previous transmission is still stopping. Try again shortly.</string>
+    <string name="no_flash">No camera with an available flash was found.</string>
+    <string name="camera_denied">The system denied access to the flash. Check camera privacy settings and close other camera apps.</string>
     <string name="app_name">Gekko UI</string>
-    <string name="on">on</string>
-    <string name="off">off</string>
-    <string name="key">000000000110000000001101110001011010100110110110101101101101011011011110110110101000101101010001011000101100110110101101100110011111</string>
+    <string name="app_subtitle">Flashlight configurator</string>
+    <string name="transmission_settings">Transmission settings</string>
+    <string name="phone_parameters">Phone parameters</string>
+    <string name="help_for">Help: %1$s</string>
+    <string name="understood">Got it</string>
+    <string name="profile_description">Profile UI %1$d</string>
+    <string name="button_actions">Button actions</string>
+    <string name="button_legend">C — click · H — hold</string>
+    <string name="brightness_levels">Mode brightness</string>
+    <string name="milliamps">mA</string>
+    <string name="current_error">Enter a whole number from %1$d to %2$d mA</string>
+    <string name="level_3">Additional</string>
+    <string name="level_4">Startup</string>
+    <string name="flashlight_behavior">Flashlight behavior</string>
+    <string name="flag_beacon">Beacon</string>
+    <string name="flag_backlight">Indicator light</string>
+    <string name="flag_discrete">Stepped levels</string>
+    <string name="flag_memory">Mode memory</string>
+    <string name="ready">Ready to transmit</string>
+    <string name="unlock">Unlock</string>
+    <string name="write">Write</string>
+    <string name="fine_tuning">Fine tuning</string>
+    <string name="phone_tuning">Find the right timing for your phone</string>
+    <string name="bit_duration">Bit duration</string>
+    <string name="milliseconds">ms</string>
+    <string name="seconds">s</string>
+    <string name="duration_help">The average duration of one bit. A lower value sends data faster but may be less reliable. Decrease it gradually and check reception with the Test button. Decimal milliseconds are supported.</string>
+    <string name="correction">Correction</string>
+    <string name="correction_help">The LED may take different amounts of time to turn on and off. This setting balances light pulses and dark gaps. Start at 0 and adjust in 0.1 ms steps using Test. A positive value lengthens dark gaps and shortens light pulses; a negative value does the reverse. For example, a 10 ms bit with +1 ms correction gives a 10.5 ms dark gap and a 9.5 ms light pulse.</string>
+    <string name="preparation">Wait before transmission</string>
+    <string name="preparation_help">Time from pressing the button until transmission begins. Use it to position the phone near the flashlight. Set 0 to 60 seconds in 0.1 s steps. If camera preparation takes longer, transmission starts when the camera is ready.</string>
+    <string name="connection_test">Connection test</string>
+    <string name="test_instructions">Put the flashlight into programming mode, then run the test</string>
+    <string name="test_unlock">Test — unlock</string>
+    <string name="test_description">The test sends the unlock key. Check the flashlight indicator to confirm reception.</string>
+    <string name="settings_saved_hint">Settings are saved when testing or returning</string>
+    <string name="save_return">Save and return</string>
+    <string name="return_profile">Return to profile</string>
+    <string name="check_settings">Check the settings</string>
+    <string name="cancelling">Cancelling transmission…</string>
+    <string name="waiting">Wait %1$s s • then transmit</string>
+    <string name="sent">Sent</string>
+    <string name="cancelled">Transmission cancelled</string>
+    <string name="torch_unavailable">Flash unavailable: %1$s</string>
+    <string name="transmission_error">Transmission error: %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="error_correction">The correction magnitude must be less than twice the bit duration</string>
+    <string name="error_wait">Set the wait time from 0 to 60 seconds</string>
+    <string name="error_decimal">Enter a number with a dot or comma and up to %1$d decimal places</string>
+    <string name="error_duration">Enter a positive bit duration within the supported range</string>
+    <string name="error_large_correction">The correction value is too large</string>
+    <string name="key" translatable="false">000000000110000000001101110001011010100110110110101101101101011011011110110110101000101101010001011000101100110110101101100110011111</string>
     <string-array name="slot1">
-        <item>Пусто</item>
-        <item>Доп. режим</item>
+        <item>None</item>
+        <item>Extra mode</item>
         <item>Max</item>
-        <item>Строб</item>
-        <item>Проверка батареи</item>
-        <item>Маяк основным</item>
-        <item>Тактический</item>
-        <item>Блокировка</item>
-        <item>Память</item>
-        <item>Дискрет/рампинг</item>
-        <item>Подсветка</item>
-        <item>Маяк подсветкой</item>
+        <item>Strobe</item>
+        <item>Battery check</item>
+        <item>Main LED beacon</item>
+        <item>Tactical</item>
+        <item>Lock</item>
+        <item>Memory</item>
+        <item>Stepped / ramping</item>
+        <item>Indicator light</item>
+        <item>Indicator beacon</item>
         <item>UI1</item>
         <item>UI2</item>
         <item>UI3</item>
     </string-array>
-    <string name="info">\"В текстовых полях вводятся целые числа специфичные для данной модели телефона и определяющие скорость передачи  . Левое число длительность вспышки/паузы в миллисекундах. Правое число - подбирается методом тыка в пределах 10% от длины вспышки . Фактически вспышка включается и отключается не мгновенно, а за некоторые времена, которые отличается между собой. Правое число - разность времен включения/отключения в миллисекундах. \"</string>
+    <string name="brightness_presets">Stock levels</string>
+    <string name="brightness_preset_title">%1$s · Gekko %2$s</string>
+    <string name="brightness_preset_option">%1$s · %2$d lm · ≈%3$d mA</string>
+    <string-array name="brightness_preset_names">
+        <item>Moonlight</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+        <item>Maximum</item>
+    </string-array>
+    <string name="current_input">Current</string>
+    <string name="flux_input">Output</string>
+    <string name="lumens">lm</string>
+    <string name="flashlight_model">Flashlight model</string>
+    <string name="model_selection_hint">Select a model for lumen estimates. Profile currents are preserved.</string>
+    <string name="model_brightness_summary">%1$s — up to %2$d lm at 3 A</string>
+    <string name="flux_error">Enter a whole number from 1 to %1$d lm</string>
+    <string name="reset_profile">Reset to defaults</string>
+    <string name="reset_profile_title">Reset UI %1$d?</string>
+    <string name="reset_profile_message">Reset this UI to its factory state?</string>
+    <string name="reset_profile_confirm">Reset</string>
+    <string name="reset_profile_done">UI %1$d reset. Press Write to transmit the defaults.</string>
 </resources>
