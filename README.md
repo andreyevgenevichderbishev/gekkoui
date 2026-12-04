@@ -2,7 +2,7 @@
 
 Android-конфигуратор фонарей Gekko 1.0 и 1.1W. Передаёт настройки вспышкой
 смартфона. Android 6.0+ (API 23), target/compile SDK 36.
-Версия 2.0, versionCode 17, applicationId `com.example.flashlight.absolute`.
+Версия 2.0, versionCode 20, applicationId `com.example.flashlight.absolute`.
 
 ## Возможности
 

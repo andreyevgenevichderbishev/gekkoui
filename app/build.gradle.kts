@@ -9,8 +9,11 @@ android {
         applicationId = "com.example.flashlight.absolute"
         minSdk = 23
         targetSdk = 36
-        versionCode = 17
+        versionCode = 20
         versionName = "2.0"
+    }
+    androidResources {
+        localeFilters.addAll(listOf("en", "ru"))
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8

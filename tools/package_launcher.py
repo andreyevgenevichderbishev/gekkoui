@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'app/src/main/res'
+WEBP_OPTIONS = {'lossless': True, 'method': 6, 'exact': True}
 source = Image.open(ROOT / 'artwork/gecko-approved.png').convert('RGB')
 
 # Package the approved artwork without changing the mark itself.
@@ -17,7 +18,7 @@ nodpi = RES / 'drawable-nodpi'
 nodpi.mkdir(exist_ok=True)
 # Android's adaptive viewport is 72dp out of the full 108dp layer.
 # This leaves the entire gecko inside the central safe area for every mask.
-tile(432, 0.60).save(nodpi / 'gecko_launcher_foreground.png')
+tile(432, 0.60).save(nodpi / 'gecko_launcher_foreground.webp', **WEBP_OPTIONS)
 (RES / 'drawable/ic_launcher_foreground.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:src="@drawable/gecko_launcher_foreground"
@@ -46,5 +47,7 @@ for density, size in [('mdpi',48), ('hdpi',72), ('xhdpi',96), ('xxhdpi',144), ('
             draw.rounded_rectangle((0,0,edge-1,edge-1), radius=edge*0.20, fill=255)
         icon = artwork.copy()
         icon.putalpha(mask)
-        icon.resize((size,size),Image.Resampling.LANCZOS).save(RES / f'mipmap-{density}' / f'{name}.png')
+        icon.resize((size,size),Image.Resampling.LANCZOS).save(
+            RES / f'mipmap-{density}' / f'{name}.webp', **WEBP_OPTIONS,
+        )
 print('Packaged adaptive icons and 10 legacy launcher resources.')

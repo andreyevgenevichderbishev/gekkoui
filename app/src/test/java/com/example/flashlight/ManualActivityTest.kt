@@ -4,6 +4,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import com.google.android.material.appbar.MaterialToolbar
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,12 +64,31 @@ class ManualActivityTest {
             val lutSection = engineering.substringAfter("id=\"engineering-current-lut\"").substringBefore("</section>")
             assertTrue(lutSection.contains("data-current-lut"))
             assertFalse(lutSection.contains("Java"))
-            for (chart in listOf("lut-current", "lumens")) {
-                val name = "engineering-$chart-$language.png"
-                assertTrue(lutSection.contains("src=\"$name\""))
-                val assets = org.robolectric.RuntimeEnvironment.getApplication().assets
-                assets.open(name).use { assertEquals(137, it.read()) }
+            assertTrue(lutSection.contains("data-plot=\"current\""))
+            assertTrue(lutSection.contains("data-plot=\"flux\""))
+        }
+    }
+
+    @Test fun manualFluxChartsUseTheBundledModelCurves() {
+        val assets = org.robolectric.RuntimeEnvironment.getApplication().assets
+        val html = assets.open("gekko-manual.html").bufferedReader().use { it.readText() }
+        val chartModels = JSONArray(html.substringAfter("const fluxModels = ").substringBefore(";"))
+        val catalog = JSONObject(assets.open("flashlight-models.json").bufferedReader().use { it.readText() })
+        val models = catalog.getJSONArray("models")
+        val curves = catalog.getJSONArray("curves")
+        assertEquals(2, chartModels.length())
+        for (index in 0 until chartModels.length()) {
+            val chart = chartModels.getJSONObject(index)
+            val model = (0 until models.length()).map(models::getJSONObject).single {
+                it.getString("id") == chart.getString("id")
             }
+            val curve = (0 until curves.length()).map(curves::getJSONObject).single {
+                it.getString("id") == model.getString("curveId")
+            }
+            assertEquals(model.getString("label"), chart.getString("label"))
+            assertEquals(model.getInt("lumensAtMax"), chart.getInt("lumensAtMax"))
+            assertEquals(model.getJSONArray("presetLumens").toString(), chart.getJSONArray("presetLumens").toString())
+            assertEquals(curve.getJSONArray("points").toString(), chart.getJSONArray("points").toString())
         }
     }
 

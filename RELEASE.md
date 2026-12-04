@@ -38,14 +38,17 @@ python .\tools\package-release.py `
 
 ## Подпись APK
 
-Используйте постоянное хранилище ключа за пределами проекта. В интерактивном
-PowerShell задайте пути к комплекту нужного выпуска.
+Запустите в интерактивном PowerShell из корня проекта. Команды ниже используют
+готовый комплект сборки 20 и постоянный ключ предыдущего выпуска.
 
 ```powershell
+$code = 20
 $dir = ".\release\v2.0-$code"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\sign-release.ps1 `
+  -JavaHome "$env:USERPROFILE\.jdks\jdk-17" `
+  -BuildTools "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0" `
   -Keystore "$env:USERPROFILE\GekkoSigning\gekko-release.p12" -Alias gekko `
-  -BuildTools $tools -VersionCode $code `
+  -VersionCode $code `
   -UnsignedApk "$dir\Gekko-UI-2.0-$code-unsigned.apk" `
   -OutputApk "$dir\Gekko-UI-2.0-$code.apk"
 ```
