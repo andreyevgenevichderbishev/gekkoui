@@ -7,7 +7,6 @@
     <string name="no_flash">Не найдена камера с доступной вспышкой.</string>
     <string name="camera_denied">Система запретила доступ к вспышке. Проверьте настройки конфиденциальности камеры и закройте другие приложения камеры.</string>
     <string name="app_name">Gekko UI</string>
-    <string name="app_subtitle">Конфигуратор фонаря</string>
     <string name="transmission_settings">Настройки передачи</string>
     <string name="phone_parameters">Параметры телефона</string>
     <string name="help_for">Пояснение: %1$s</string>
@@ -15,12 +14,12 @@
     <string name="profile_description">Профиль UI %1$d</string>
     <string name="button_actions">Действия кнопки</string>
     <string name="button_legend">C — нажатие · H — удержание</string>
-    <string name="brightness_levels">Яркость режимов</string>
+    <string name="brightness_levels">Ток и поток режимов</string>
     <string name="milliamps">мА</string>
     <string name="current_error">Введите целое число от %1$d до %2$d мА</string>
     <string name="level_3">Дополнительный</string>
     <string name="level_4">Стартовый</string>
-    <string name="flashlight_behavior">Поведение фонаря</string>
+    <string name="flashlight_behavior">Опции</string>
     <string name="flag_beacon">Маяк</string>
     <string name="flag_backlight">Подсветка</string>
     <string name="flag_discrete">Дискретные уровни</string>
@@ -29,7 +28,8 @@
     <string name="unlock">Разблокировать</string>
     <string name="write">Записать</string>
     <string name="fine_tuning">Точная настройка</string>
-    <string name="phone_tuning">Подберите параметры для вашего телефона</string>
+    <string name="phone_tuning">Подбор параметров для телефона</string>
+    <string name="phone_tuning_speed_hint">Для максимальной скорости передачи рекомендуется закрыть все остальные приложения и включить режим «Без ограничений» в настройках питания Gekko UI.</string>
     <string name="bit_duration">Длительность бита</string>
     <string name="milliseconds">мс</string>
     <string name="seconds">с</string>

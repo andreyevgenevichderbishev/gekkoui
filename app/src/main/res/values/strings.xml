@@ -7,7 +7,6 @@
     <string name="no_flash">No camera with an available flash was found.</string>
     <string name="camera_denied">The system denied access to the flash. Check camera privacy settings and close other camera apps.</string>
     <string name="app_name">Gekko UI</string>
-    <string name="app_subtitle">Flashlight configurator</string>
     <string name="transmission_settings">Transmission settings</string>
     <string name="phone_parameters">Phone parameters</string>
     <string name="help_for">Help: %1$s</string>
@@ -15,12 +14,12 @@
     <string name="profile_description">Profile UI %1$d</string>
     <string name="button_actions">Button actions</string>
     <string name="button_legend">C — click · H — hold</string>
-    <string name="brightness_levels">Mode brightness</string>
+    <string name="brightness_levels">Mode current and light output</string>
     <string name="milliamps">mA</string>
     <string name="current_error">Enter a whole number from %1$d to %2$d mA</string>
     <string name="level_3">Additional</string>
     <string name="level_4">Startup</string>
-    <string name="flashlight_behavior">Flashlight behavior</string>
+    <string name="flashlight_behavior">Options</string>
     <string name="flag_beacon">Beacon</string>
     <string name="flag_backlight">Indicator light</string>
     <string name="flag_discrete">Stepped levels</string>
@@ -29,7 +28,8 @@
     <string name="unlock">Unlock</string>
     <string name="write">Write</string>
     <string name="fine_tuning">Fine tuning</string>
-    <string name="phone_tuning">Find the right timing for your phone</string>
+    <string name="phone_tuning">Adjust settings for your phone</string>
+    <string name="phone_tuning_speed_hint">For maximum transmission speed, close all other apps and select Unrestricted in the battery settings for Gekko UI.</string>
     <string name="bit_duration">Bit duration</string>
     <string name="milliseconds">ms</string>
     <string name="seconds">s</string>

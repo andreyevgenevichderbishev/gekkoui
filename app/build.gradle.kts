@@ -9,7 +9,7 @@ android {
         applicationId = "com.example.flashlight.absolute"
         minSdk = 23
         targetSdk = 36
-        versionCode = 14
+        versionCode = 17
         versionName = "2.0"
     }
     compileOptions {

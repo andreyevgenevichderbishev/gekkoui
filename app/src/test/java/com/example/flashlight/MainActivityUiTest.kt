@@ -129,6 +129,30 @@ class MainActivityUiTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun legacyFlashStateRestoresTheSelectedEepromProfile() {
+        val state = android.os.Bundle().apply {
+            putInt("profile", 2)
+            putBoolean("flash", true)
+            putString("current4_mA", "77")
+        }
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create(state).start().resume().visible()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val all = views(root)
+        fun textView(label: String) = all.filterIsInstance<TextView>().single { it.text.toString() == label }
+        val selectedTab = textView("UI 2")
+        val tabRow = selectedTab.parent as ViewGroup
+        val tabs = (0 until tabRow.childCount).map { (tabRow.getChildAt(it) as TextView).text.toString() }
+        assertEquals(listOf("UI 0", "UI 1", "UI 2", "UI 3"), tabs)
+        assertTrue(selectedTab.isSelected)
+        val input = all.filterIsInstance<EditText>().single { it.tag == "main_current" }
+        assertTrue(input.isShown)
+        assertEquals("77", input.text.toString())
+        assertTrue(textView("Разблокировать").isShown)
+        assertTrue(textView("Записать").isShown)
+        controller.pause().stop().destroy()
+    }
+
     @Test fun smallerKeyboardViewportDoesNotCompressFields() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
@@ -157,7 +181,12 @@ class MainActivityUiTest {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
         assertNotNull(toolbar.menu.getItem(0).icon)
+        assertNull(toolbar.subtitle)
+        val texts = views(root).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
+        assertTrue("Ток и поток режимов" in texts)
+        assertTrue("Опции" in texts)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
+        assertEquals("Параметры телефона", toolbar.subtitle)
         val inputs = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().filter { it.isShown }
         assertEquals(3, inputs.size)
         inputs[0].setText("9.5")
@@ -165,6 +194,7 @@ class MainActivityUiTest {
         inputs[2].setText("2.5")
         views(root).single { it.contentDescription?.toString() == "Вернуться к профилю" }.performClick()
         assertEquals("Gekko UI", toolbar.title)
+        assertNull(toolbar.subtitle)
         assertFalse(activity.isFinishing)
         val prefs = activity.getSharedPreferences("UIs", android.content.Context.MODE_PRIVATE)
         assertEquals(9_500_000L, prefs.getLong("duration_ns", 0))
@@ -178,10 +208,11 @@ class MainActivityUiTest {
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
-        assertEquals("Flashlight configurator", toolbar.subtitle)
+        assertNull(toolbar.subtitle)
         assertEquals("Battery check", activity.resources.getStringArray(R.array.slot1)[4])
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         assertEquals("Transmission settings", toolbar.title)
+        assertEquals("Phone parameters", toolbar.subtitle)
         controller.pause().stop().destroy()
     }
 
@@ -191,7 +222,7 @@ class MainActivityUiTest {
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
-        assertEquals("Flashlight configurator", toolbar.subtitle)
+        assertNull(toolbar.subtitle)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         views(root).filterIsInstance<TextView>().filter { it.text.toString() == "?" }[1].performClick()
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()

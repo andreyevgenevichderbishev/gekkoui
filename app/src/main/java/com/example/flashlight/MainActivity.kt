@@ -59,7 +59,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var settingsStatus: TextView
     private lateinit var writeButton: MaterialButton
-    private lateinit var unlockButton: MaterialButton
     private lateinit var testButton: MaterialButton
     private lateinit var durationField: TextInputEditText
     private lateinit var correctionField: TextInputEditText
@@ -101,7 +100,6 @@ class MainActivity : AppCompatActivity() {
         val root = column().apply { setBackgroundColor(color(R.color.ui_background)) }
         toolbar = MaterialToolbar(this).apply {
             title = "Gekko UI"
-            subtitle = getString(R.string.app_subtitle)
             setTitleTextColor(color(R.color.ui_text))
             setSubtitleTextColor(color(R.color.ui_muted))
             setBackgroundColor(color(R.color.ui_background))
@@ -294,24 +292,36 @@ class MainActivity : AppCompatActivity() {
     private fun buildMainPage(): LinearLayout {
         val page = column()
         val tabRow = row().apply { setPadding(dp(16), dp(8), dp(16), 0) }
-        for (i in 0..3) {
+        for (i in drafts.indices) {
             val tab = text("UI $i", 16f).apply {
                 gravity = android.view.Gravity.CENTER
                 setTypeface(typeface, Typeface.BOLD)
                 contentDescription = getString(R.string.profile_description, i)
                 isClickable = true; isFocusable = true
-                setOnClickListener {
-                    if (i != selectedProfile) try {
-                        drafts[selectedProfile] = captureConfig()
-                        hideKeyboard(); showProfile(i)
-                        mainScroll.smoothScrollTo(0, 0)
-                    } catch (e: IllegalArgumentException) { toast(e.message) }
-                }
+                setOnClickListener { selectMainTab(i) }
             }
             tabs += tab
-            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = if (i == 3) 0 else dp(5) })
+            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = if (i == drafts.lastIndex) 0 else dp(5)
+            })
         }
         page.addView(tabRow)
+        page.addView(buildProfilePage(), LinearLayout.LayoutParams(-1, 0, 1f))
+        return page
+    }
+
+    private fun selectMainTab(index: Int) {
+        if (tabs[index].isSelected) return
+        try {
+            drafts[selectedProfile] = captureConfig()
+            hideKeyboard()
+            showProfile(index)
+            mainScroll.smoothScrollTo(0, 0)
+        } catch (e: IllegalArgumentException) { toast(e.message) }
+    }
+
+    private fun buildProfilePage(): LinearLayout {
+        val page = column()
         val (scroller, content) = scroll(page)
         mainScroll = scroller
         val actions = card(content, getString(R.string.button_actions), getString(R.string.button_legend))
@@ -357,8 +367,19 @@ class MainActivity : AppCompatActivity() {
         status = text(getString(R.string.ready), 12f, true).apply { setPadding(0, 0, 0, dp(8)) }
         dock.addView(status)
         val buttons = row()
-        unlockButton = button(getString(R.string.unlock), true).apply { setOnClickListener { transmit(false) } }
-        writeButton = button(getString(R.string.write)).apply { setOnClickListener { transmit(true) } }
+        val unlockButton = button(getString(R.string.unlock), true).apply {
+            setOnClickListener { transmit(writeButton) { getString(R.string.key) } }
+        }
+        writeButton = button(getString(R.string.write)).apply {
+            setOnClickListener {
+                transmit(this) {
+                    val config = captureConfig()
+                    drafts[selectedProfile] = config
+                    repository.saveProfile(config)
+                    LegacyProtocol.getConfigBin(config)
+                }
+            }
+        }
         buttons.addView(unlockButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
         buttons.addView(writeButton, LinearLayout.LayoutParams(0, dp(52), 1f))
         dock.addView(buttons); page.addView(dock)
@@ -389,6 +410,7 @@ class MainActivity : AppCompatActivity() {
         modelBox.addView(modelSelector, LinearLayout.LayoutParams(-1, -2))
         models.addView(modelBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         val timing = card(content, getString(R.string.fine_tuning), getString(R.string.phone_tuning))
+        timing.addView(text(getString(R.string.phone_tuning_speed_hint), 13f, true))
         durationField = field(timing, getString(R.string.bit_duration), getString(R.string.milliseconds), true, help =
             getString(R.string.duration_help))
         correctionField = field(timing, getString(R.string.correction), getString(R.string.milliseconds), true, true, help =
@@ -396,7 +418,9 @@ class MainActivity : AppCompatActivity() {
         preparationField = field(timing, getString(R.string.preparation), getString(R.string.seconds), true, help =
             getString(R.string.preparation_help))
         val test = card(content, getString(R.string.connection_test), getString(R.string.test_instructions))
-        testButton = button(getString(R.string.test_unlock), true).apply { setOnClickListener { transmit(false) } }
+        testButton = button(getString(R.string.test_unlock), true).apply {
+            setOnClickListener { transmit(this) { getString(R.string.key) } }
+        }
         test.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
         test.addView(text(getString(R.string.test_description), 13f, true).apply { setPadding(0, dp(12), 0, 0) })
         val dock = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)); setBackgroundColor(color(R.color.ui_surface)) }
@@ -444,10 +468,10 @@ class MainActivity : AppCompatActivity() {
         level3.showLevel(config.additionalLevel)
         level4.showLevel(config.startupLevel)
         tabs.forEachIndexed { index, tab ->
-            tab.isSelected = index == profile
-            tab.setTextColor(color(if (index == profile) R.color.ui_accent else R.color.ui_muted))
+            tab.isSelected = index == selectedProfile
+            tab.setTextColor(color(if (tab.isSelected) R.color.ui_accent else R.color.ui_muted))
             tab.background = GradientDrawable().apply {
-                setColor(color(if (index == profile) R.color.ui_surface else R.color.ui_tint))
+                setColor(color(if (tab.isSelected) R.color.ui_surface else R.color.ui_tint))
                 cornerRadii = floatArrayOf(dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat(), 0f, 0f, 0f, 0f)
                 setStroke(dp(1), color(R.color.ui_border))
             }
@@ -493,7 +517,7 @@ class MainActivity : AppCompatActivity() {
         mainPage.visibility = if (show) View.GONE else View.VISIBLE
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
         toolbar.title = if (show) getString(R.string.transmission_settings) else "Gekko UI"
-        toolbar.subtitle = if (show) getString(R.string.phone_parameters) else getString(R.string.app_subtitle)
+        toolbar.subtitle = if (show) getString(R.string.phone_parameters) else null
         toolbar.navigationIcon = if (show) ContextCompat.getDrawable(this, R.drawable.ic_back) else null
         toolbar.navigationContentDescription = getString(R.string.return_profile)
         gear.isVisible = !show
@@ -519,28 +543,26 @@ class MainActivity : AppCompatActivity() {
         if (!isDestroyed && !isFinishing) Toast.makeText(this,
             message ?: getString(R.string.check_settings), Toast.LENGTH_LONG).show()
     }
-    private fun setStatus(message: String) { status.text = message; settingsStatus.text = message }
+    private fun setStatus(message: String) {
+        status.text = message
+        settingsStatus.text = message
+    }
 
-    private fun transmit(writeConfig: Boolean) {
+    private fun transmit(cancelButton: MaterialButton, message: () -> String) {
         val pressedAt = System.nanoTime()
         if (session.isRunning) { session.cancel(); setStatus(getString(R.string.cancelling)); return }
         try {
             val settings = if (inSettings) saveSettings() else loadSettings()
-            val message = if (writeConfig) {
-                val config = captureConfig(); drafts[selectedProfile] = config
-                repository.saveProfile(config)
-                LegacyProtocol.getConfigBin(config)
-            } else getString(R.string.key)
-            val pulses = AbsoluteTransmitter.prepareNanos(message, settings.offNanos, settings.onNanos)
+            val pulses = AbsoluteTransmitter.prepareNanos(message(), settings.offNanos, settings.onNanos)
             val startAt = pressedAt + settings.preparation
-            hideKeyboard(); currentFocus?.clearFocus(); setSending(true)
+            hideKeyboard(); currentFocus?.clearFocus(); setSending(cancelButton)
             setStatus(getString(R.string.waiting, BigDecimal.valueOf(settings.preparation, 9).stripTrailingZeros().toPlainString()))
             if (!session.start(pulses, startAt)) {
-                setSending(false)
+                setSending(null)
                 setStatus(getString(R.string.transmission_busy))
             }
         } catch (e: Exception) {
-            setSending(false)
+            setSending(null)
             val message = e.message ?: getString(R.string.check_settings)
             setStatus(message)
             toast(message)
@@ -553,7 +575,7 @@ class MainActivity : AppCompatActivity() {
             pendingResult = result
             return
         }
-        setSending(false)
+        setSending(null)
         val message = when (result) {
             TransmissionSession.Result.Sent -> getString(R.string.sent)
             TransmissionSession.Result.Cancelled -> getString(R.string.cancelled)
@@ -570,15 +592,18 @@ class MainActivity : AppCompatActivity() {
             if (!isFinishing) toast(message)
         }
     }
-    private fun setSending(sending: Boolean) {
+    private fun setSending(cancelButton: MaterialButton?) {
+        val sending = cancelButton != null
         fun update(view: View) {
             view.isEnabled = !sending
             if (view is ViewGroup) for (i in 0 until view.childCount) update(view.getChildAt(i))
         }
         update(mainPage); update(settingsPage)
-        writeButton.isEnabled = true; testButton.isEnabled = true
-        writeButton.text = if (sending) getString(R.string.cancel) else getString(R.string.write)
-        testButton.text = if (sending) getString(R.string.cancel) else getString(R.string.test_unlock)
+        val actions = listOf(writeButton to R.string.write, testButton to R.string.test_unlock)
+        for ((button, label) in actions) {
+            button.isEnabled = !sending || button == cancelButton
+            button.setText(if (button == cancelButton) R.string.cancel else label)
+        }
         toolbar.isEnabled = !sending; gear.isEnabled = !sending
         instructions.isEnabled = !sending
         backCallback.isEnabled = sending || inSettings

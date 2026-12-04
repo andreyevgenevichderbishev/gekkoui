@@ -13,7 +13,4 @@ release/
 *.p12
 *.pfx
 *.key
-.kotlin/
-*.pem
-*.idsig
-signing.properties
+
