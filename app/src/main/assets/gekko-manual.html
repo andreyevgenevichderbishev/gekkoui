@@ -50,7 +50,20 @@ body{margin:0;background:var(--g-bg)}
 .gekko-manual .modes th:first-child{width:45%}
 .gekko-manual .modes td{font-variant-numeric:tabular-nums}
 .gekko-manual .lut-plot{margin:16px 0}
-.gekko-manual .lut-plot img{display:block;width:100%;height:auto}
+.gekko-manual .lut-plot svg{display:block;width:100%;height:auto;color:var(--g-text);font:10px system-ui,sans-serif}
+.gekko-manual .lut-plot svg text{fill:currentColor}
+.gekko-manual .plot-title{margin:0;font-weight:700}
+.gekko-manual .plot-legend{display:flex;flex-wrap:wrap;gap:2px 14px;margin:5px 0 12px;font-size:13px}
+.gekko-manual .plot-key::before{content:"";display:inline-block;width:22px;margin-right:6px;vertical-align:middle;border-top:2px solid var(--plot-color)}
+.gekko-manual .plot-key.plot-formula::before{border-top-style:dashed}
+.gekko-manual .plot-key.plot-anchor::before{width:7px;height:7px;border:2px solid var(--plot-color);border-radius:50%}
+.gekko-manual .plot-formula{--plot-color:#245eab}
+.gekko-manual .plot-calibrated,.gekko-manual .plot-anchor{--plot-color:#ac4809}
+.gekko-manual svg .plot-formula,.gekko-manual svg .plot-calibrated,.gekko-manual svg .plot-anchor{stroke:var(--plot-color);stroke-width:2;fill:none}
+.gekko-manual svg .plot-formula{stroke-dasharray:6 4}
+.gekko-manual svg .plot-anchor{fill:var(--g-paper)}
+.gekko-manual .plot-grid{stroke:var(--g-line);fill:none}
+@media(prefers-color-scheme:dark){.gekko-manual .plot-formula{--plot-color:#8bbbff}.gekko-manual .plot-calibrated,.gekko-manual .plot-anchor{--plot-color:#ffab78}}
 @media print{.gekko-manual .level-nav,.gekko-manual .toc{display:none}}
 </style></head><body>
 <article class="gekko-manual" aria-labelledby="manual-title">
@@ -181,12 +194,12 @@ body{margin:0;background:var(--g-bg)}
 <p>Опорные пары «уровень → ток, мА» — <strong>1 → 3, 63 → 77, 82 → 235, 101 → 740, 120 → 3000</strong>. Для уровня <var>L</var> берутся ближайшие опоры <var>A</var> и <var>B</var>, между которыми он лежит.</p>
 <p><code>I(L) = round(I(A) + (I(B) − I(A)) × (x(L) − x(A)) / (x(B) − x(A)))</code></p>
 <p><code>round</code> округляет до целого мА. Например, уровень 100 в интервале 82–101 даёт <code>round(235 + (740 − 235) × (4389 − 1464) / (4686 − 1464)) = 693 мА</code>.</p>
-<figure class="lut-plot"><img src="engineering-lut-current-ru.png" alt="Ток от уровня LUT по точной формуле и по опорным точкам, в обычном и двойном логарифмическом масштабе" width="892" height="1108"></figure>
+<figure class="lut-plot" data-plot="current"></figure>
 <h3>Подгон светового потока</h3>
 <p><var>F(I)</var> — световой поток по базовой кривой диода, нормированной при 3000 мА на 900 лм для Gekko 1.0 и 1100 лм для Gekko 1.1W. Для тока <var>I</var> между опорами <var>Iₐ</var> и <var>Iᵦ</var>, которым соответствуют потоки <var>Φₐ</var> и <var>Φᵦ</var>, применяется формула:</p>
 <p><code>Φ(I) = Φₐ + (Φᵦ − Φₐ) × (F(I) − F(Iₐ)) / (F(Iᵦ) − F(Iₐ))</code></p>
 <p>При токах 0, 3, 77, 235, 740 и 3000 мА опоры составляют <strong>0, 1, 33, 100, 300, 900 лм</strong> для 1.0 и <strong>0, 1, 36, 120, 350, 1100 лм</strong> для 1.1W.</p>
-<figure class="lut-plot"><img src="engineering-lumens-ru.png" alt="Исходные и подогнанные кривые светового потока Gekko 1.0 и 1.1W, в обычном и двойном логарифмическом масштабе" width="892" height="2044"></figure>
+<figure class="lut-plot" data-plot="flux"></figure>
 <details>
 <summary>Таблица уровней 0–120</summary>
 <table aria-label="Значения LUT и ток по уровням"><thead><tr><th scope="col">Уровень</th><th scope="col">LUT</th><th scope="col">Формула, мА</th><th scope="col">Подгон, мА</th></tr></thead><tbody data-current-lut></tbody></table>
@@ -205,12 +218,12 @@ body{margin:0;background:var(--g-bg)}
 <p>The level-to-current calibration points in mA are <strong>1 → 3, 63 → 77, 82 → 235, 101 → 740, 120 → 3000</strong>. For level <var>L</var>, use the calibration levels <var>A</var> and <var>B</var> on either side.</p>
 <p><code>I(L) = round(I(A) + (I(B) − I(A)) × (x(L) − x(A)) / (x(B) − x(A)))</code></p>
 <p><code>round</code> rounds to whole mA. For example, level 100 falls between levels 82 and 101, giving <code>round(235 + (740 − 235) × (4389 − 1464) / (4686 − 1464)) = 693 mA</code>.</p>
-<figure class="lut-plot"><img src="engineering-lut-current-en.png" alt="Current versus LUT level by the exact formula and by calibration, with linear and log–log axes" width="892" height="1108"></figure>
+<figure class="lut-plot" data-plot="current"></figure>
 <h3>Luminous flux calibration</h3>
 <p><var>F(I)</var> is the base LED curve normalized at 3000 mA to 900 lm for Gekko 1.0 and 1100 lm for Gekko 1.1W. For a current <var>I</var> between calibration currents <var>Iₐ</var> and <var>Iᵦ</var> with flux values <var>Φₐ</var> and <var>Φᵦ</var>, use this formula:</p>
 <p><code>Φ(I) = Φₐ + (Φᵦ − Φₐ) × (F(I) − F(Iₐ)) / (F(Iᵦ) − F(Iₐ))</code></p>
 <p>At 0, 3, 77, 235, 740 and 3000 mA, the flux points are <strong>0, 1, 33, 100, 300, 900 lm</strong> for 1.0 and <strong>0, 1, 36, 120, 350, 1100 lm</strong> for 1.1W.</p>
-<figure class="lut-plot"><img src="engineering-lumens-en.png" alt="Base and calibrated luminous flux curves for Gekko 1.0 and 1.1W, with linear and log–log axes" width="892" height="2044"></figure>
+<figure class="lut-plot" data-plot="flux"></figure>
 <details>
 <summary>Table of levels 0–120</summary>
 <table aria-label="LUT values and currents by level"><thead><tr><th scope="col">Level</th><th scope="col">LUT</th><th scope="col">Formula, mA</th><th scope="col">Calibrated, mA</th></tr></thead><tbody data-current-lut></tbody></table>
@@ -247,7 +260,119 @@ const currentLut = [
  [8490,1427,1309], [9143.5,1536,1407], [9797,1646,1505], [10590,1779,1624], [11383,1912,1742], [12374,2078,1891], [13365,2245,2039], [14665,2463,2234], [15965,2681,2428], [17875.5,3002,2714],
  [19786,3323,3000]
 ];
-const params=new URLSearchParams(location.search);
+ // Offline copy of the two catalog curves used in this manual, checked by ManualActivityTest.
+ const fluxModels = [
+  {"id":"gekko_1_0","label":"1.0","lumensAtMax":900,"presetLumens":[1,33,100,300,900],"points":[[0,0.0],[100,0.04705],[200,0.09301999999999999],[300,0.13968],[400,0.18526],[500,0.22743],[600,0.26940000000000003],[700,0.3103],[800,0.35002],[900,0.38829],[1000,0.42655],[1100,0.46188],[1200,0.49722],[1300,0.5325500000000001],[1400,0.56642],[1500,0.60029],[1600,0.63123],[1700,0.66218],[1800,0.69312],[1900,0.7233799999999999],[2000,0.75354],[2100,0.78155],[2200,0.8095699999999999],[2300,0.83612],[2400,0.86237],[2500,0.88775],[2600,0.91352],[2700,0.93734],[2800,0.96115],[2900,0.98224],[3000,1.0]]},
+  {"id":"gekko_1_1w","label":"1.1W","lumensAtMax":1100,"presetLumens":[1,36,120,350,1100],"points":[[0,0.0],[100,0.0394],[200,0.07879],[300,0.11819],[400,0.15758],[500,0.19346],[600,0.22923],[700,0.26499],[800,0.29879],[900,0.33348999999999995],[1000,0.36754],[1100,0.4007],[1200,0.4361],[1300,0.46541],[1400,0.50136],[1500,0.53642],[1600,0.5680299999999999],[1700,0.60061],[1800,0.63152],[1900,0.6633100000000001],[2000,0.69324],[2100,0.72547],[2200,0.7580100000000001],[2300,0.78791],[2400,0.8194199999999999],[2500,0.85005],[2600,0.87849],[2700,0.91251],[2800,0.94182],[2900,0.97113],[3000,1.0]]}
+ ];
+ const plotText = {
+  ru:{currentTitle:'Ток от уровня LUT',fluxTitle:'Световой поток от тока',linear:'Линейный масштаб',log:'Двойной логарифмический масштаб',
+      level:'Уровень LUT',current:'Ток, мА',flux:'Световой поток, лм',formula:'Точная формула',base:'Кривая до подгона',
+      practical:'Практическая шкала',calibrated:'Подогнанная кривая',anchors:'Опорные точки',
+      currentNote:'Уровень 0: 2 мА по формуле, 0 мА на практической шкале. Логарифмический график показывает уровни 1–120.',
+      fluxNote:'Между опорами световой поток расчётный. Ноль показан на линейных осях.'},
+  en:{currentTitle:'Current versus LUT level',fluxTitle:'Luminous flux versus current',linear:'Linear scale',log:'Log–log scale',
+      level:'LUT level',current:'Current, mA',flux:'Luminous flux, lm',formula:'Exact formula',base:'Base LED curve',
+      practical:'Calibrated scale',calibrated:'Calibrated curve',anchors:'Calibration points',
+      currentNote:'Level 0 is 2 mA by the formula and 0 mA on the calibrated scale. The logarithmic plot shows levels 1–120.',
+      fluxNote:'Flux between calibration points is estimated. Zero is shown on linear axes.'}
+ };
+ const stockLevels = [1, 63, 82, 101, 120];
+ const logTicks = [1, 3, 10, 30, 100, 300, 1000, 3000];
+ const currentAxes = [
+  {scale:'linear', x:[0,20,40,60,80,100,120], y:[0,1000,2000,3000], yRange:[0,3500]},
+  {scale:'log', x:[1,2,5,10,20,50,120], y:logTicks.slice(1), yRange:[2,3500]}
+ ];
+ const fluxAxes = [
+  {scale:'linear', x:[0,500,1000,1500,2000,2500,3000], y:[0,250,500,750,1000], yRange:[0,1150]},
+  {scale:'log', x:logTicks, y:[0.3,...logTicks.slice(0,-1)], yRange:[0.3,1150]}
+ ];
+ function interpolate(points, input){
+  const upper=points.findIndex(([value])=>value>=input);
+  if(upper===0)return points[0][1];
+  if(upper<0)return points[points.length-1][1];
+  const [x0,y0]=points[upper-1], [x1,y1]=points[upper];
+  return y0+(y1-y0)*(input-x0)/(x1-x0);
+ }
+ function svgElement(parent,name,attributes,value){
+  const item=document.createElementNS('http://www.w3.org/2000/svg',name);
+  for(const [key,entry] of Object.entries(attributes))item.setAttribute(key,entry);
+  if(value!==undefined)item.textContent=value;
+  parent.append(item);
+  return item;
+ }
+ function drawPlot(figure,title,xLabel,yLabel,series,axes,format){
+  const left=52, right=348, top=33, bottom=182;
+  const transform=axes.scale==='log'?Math.log10:Number;
+  const xMin=axes.x[0], xMax=axes.x[axes.x.length-1];
+  const [yMin,yMax]=axes.yRange;
+  const x=value=>left+(right-left)*(transform(value)-transform(xMin))/(transform(xMax)-transform(xMin));
+  const y=value=>bottom-(bottom-top)*(transform(value)-transform(yMin))/(transform(yMax)-transform(yMin));
+  const visible=([a,b])=>a>=xMin&&a<=xMax&&b>=yMin&&b<=yMax;
+  const svg=svgElement(figure,'svg',{viewBox:'0 0 366 220',width:366,height:220,role:'img',
+    'aria-label':`${title}. ${xLabel}. ${yLabel}`});
+  svgElement(svg,'text',{x:200,y:18,'text-anchor':'middle'},title);
+  for(const tick of axes.x){
+   const position=x(tick).toFixed(2);
+   svgElement(svg,'path',{d:`M${position} ${top}V${bottom}`,class:'plot-grid'});
+   svgElement(svg,'text',{x:position,y:197,'text-anchor':'middle'},format.format(tick));
+  }
+  for(const tick of axes.y){
+   const position=y(tick).toFixed(2);
+   svgElement(svg,'path',{d:`M${left} ${position}H${right}`,class:'plot-grid'});
+   svgElement(svg,'text',{x:left-5,y:y(tick)+3,'text-anchor':'end'},format.format(tick));
+  }
+  svgElement(svg,'text',{x:200,y:214,'text-anchor':'middle'},xLabel);
+  svgElement(svg,'text',{x:12,y:108,'text-anchor':'middle',transform:'rotate(-90 12 108)'},yLabel);
+  for(const [style,points] of [['plot-calibrated',series.calibrated],['plot-formula',series.base]]){
+   const coordinates=points.filter(visible).map(([a,b])=>`${x(a).toFixed(2)},${y(b).toFixed(2)}`).join(' ');
+   svgElement(svg,'polyline',{points:coordinates,class:style});
+  }
+  for(const [a,b] of series.anchors.filter(visible)){
+   svgElement(svg,'circle',{cx:x(a).toFixed(2),cy:y(b).toFixed(2),r:2.8,class:'plot-anchor'});
+  }
+ }
+ function plotCaption(figure,title,base,calibrated,anchor,note){
+  const caption=document.createElement('figcaption');
+  const heading=document.createElement('p');
+  heading.className='plot-title';heading.textContent=title;caption.append(heading);
+  const legend=document.createElement('div');
+  legend.className='plot-legend';
+  for(const [style,text] of [['plot-formula',base],['plot-calibrated',calibrated],['plot-anchor',anchor]]){
+   const key=document.createElement('span');key.className='plot-key '+style;key.textContent=text;legend.append(key);
+  }
+  caption.append(legend);figure.append(caption);
+  const summary=document.createElement('p');summary.className='note';summary.textContent=note;
+  return summary;
+ }
+ function renderPlots(content,language){
+  const currentFigure=content.querySelector('[data-plot="current"]');
+  if(!currentFigure)return;
+  const fluxFigure=content.querySelector('[data-plot="flux"]');
+  const copy=plotText[language];
+  const format=new Intl.NumberFormat(language,{useGrouping:false,maximumFractionDigits:1});
+  const anchorCurrents=stockLevels.map(level=>currentLut[level][2]);
+  const currentSeries={base:currentLut.map((row,level)=>[level,row[1]]),
+   calibrated:currentLut.map((row,level)=>[level,row[2]]),anchors:stockLevels.map((level,i)=>[level,anchorCurrents[i]])};
+  const currentNote=plotCaption(currentFigure,copy.currentTitle,copy.formula,copy.practical,copy.anchors,copy.currentNote);
+  for(const axes of currentAxes)drawPlot(currentFigure,copy[axes.scale],copy.level,copy.current,currentSeries,axes,format);
+  currentFigure.append(currentNote);
+  const fluxNote=plotCaption(fluxFigure,copy.fluxTitle,copy.base,copy.calibrated,copy.anchors,copy.fluxNote);
+  const logSamples=Array.from({length:70},(_,index)=>10**(index/20));
+  for(const model of fluxModels){
+   const base=model.points.map(([current,fraction])=>[current,fraction*model.lumensAtMax]);
+   const anchors=[[0,0],...anchorCurrents.map((current,i)=>[current,model.presetLumens[i]])];
+   const referenceFlux=anchors.map(([current,lumens])=>[interpolate(base,current),lumens]);
+   const currents=Array.from(new Set([...logSamples,...base.map(point=>point[0]),...anchorCurrents])).sort((a,b)=>a-b);
+   const sampledBase=currents.map(current=>[current,interpolate(base,current)]);
+   const series={base:sampledBase,calibrated:sampledBase.map(([current,lumens])=>[current,interpolate(referenceFlux,lumens)]),anchors};
+   for(const axes of fluxAxes){
+    drawPlot(fluxFigure,`Gekko ${model.label} · ${copy[axes.scale]}`,copy.current,copy.flux,series,axes,format);
+   }
+  }
+  fluxFigure.append(fluxNote);
+ }
+ const params=new URLSearchParams(location.search);
 const normalizeLanguage=value=>String(value||'').toLowerCase().replace('_','-').split('-')[0]==='ru'?'ru':'en';
 const sectionFromHash=()=>{const prefix=location.hash.slice(1).split('-')[0];return levels.includes(prefix)?prefix:null;};
 let language=normalizeLanguage(window.GEKKO_LOCALE||params.get('lang')||navigator.language||'en');
@@ -267,6 +392,7 @@ function render(){
   else button.removeAttribute('aria-current');
  }
  content.replaceChildren(document.getElementById('content-'+language+'-'+section).content.cloneNode(true));
+  renderPlots(content,language);
  const lutBody=content.querySelector('[data-current-lut]');
  if(lutBody){
   const format=new Intl.NumberFormat(language,{useGrouping:false,maximumFractionDigits:1});

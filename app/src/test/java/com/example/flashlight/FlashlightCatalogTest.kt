@@ -18,8 +18,6 @@ class FlashlightCatalogTest {
         assertEquals(listOf("1.1W", "1.0"), catalog.models.map { it.label })
         val hp = catalog.model("gekko_1_1w")
         val samsung = catalog.model("gekko_1_0")
-        assertEquals("LatticePower HP50.2", hp.led)
-        assertEquals("Samsung LH351D", samsung.led)
         assertEquals(1100.0, hp.lumens(3000), 0.0)
         assertEquals(900.0, samsung.lumens(3000), 0.0)
         for ((model, expected) in listOf(hp to listOf(1, 36, 120, 350, 1100),
@@ -36,8 +34,6 @@ class FlashlightCatalogTest {
                 (model.lumens(740) - model.lumens(235))
             assertEquals(expectedFraction, fittedFraction, 1e-9)
         }
-        assertEquals(400, hp.curve.minimumDocumentedCurrentMa)
-        assertEquals(100, samsung.curve.minimumDocumentedCurrentMa)
     }
     @Test fun integerCurrentsAreMonotonicAndFluxSelectsTheNearestLevel() {
         for (model in catalog().models) {
@@ -56,8 +52,8 @@ class FlashlightCatalogTest {
         }
     }
     @Test fun syntheticModelWorksWithTheSameInterpolationAndInverse() {
-        val curve = LedCurve(100, listOf(0.0 to 0.0, 1000.0 to 0.5, 3000.0 to 1.0))
-        val custom = FlashlightModel("future", "Future", "Another LED", 2000, curve)
+        val curve = LedCurve(listOf(0.0 to 0.0, 1000.0 to 0.5, 3000.0 to 1.0))
+        val custom = FlashlightModel("future", "Future", 2000, curve)
         assertEquals(500.0, custom.lumens(500), 0.0)
         assertEquals(1500.0, custom.lumens(2000), 0.0)
         assertEquals(LevelCurrent.nearestLevel(2000), custom.nearestLevelForLumens(1500))
@@ -78,7 +74,7 @@ class FlashlightCatalogTest {
     @Test fun invalidCurvesAndInputsAreRejected() {
         for (points in listOf(listOf(0.0 to 0.0, 3000.0 to 0.9),
             listOf(0.0 to 0.0, 500.0 to 0.5, 1000.0 to 0.4, 3000.0 to 1.0))) {
-            try { LedCurve(100, points); fail("Invalid curve") } catch (_: IllegalArgumentException) { }
+            try { LedCurve(points); fail("Invalid curve") } catch (_: IllegalArgumentException) { }
         }
         val model = catalog().models.first()
         for (value in listOf(0, -1, 1101)) {

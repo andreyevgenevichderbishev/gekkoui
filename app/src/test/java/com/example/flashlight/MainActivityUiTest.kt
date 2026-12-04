@@ -2,15 +2,18 @@ package com.example.flashlight
 
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.TextView
-import com.google.android.material.appbar.MaterialToolbar
+import android.widget.Toolbar
+import android.window.OnBackInvokedCallback
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
@@ -19,9 +22,9 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val input = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().first()
+        val input = numericInputs(root).first()
         input.setText("77")
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         val instructions = toolbar.menu.getItem(1)
         assertEquals("Инструкции", instructions.title)
         assertNotNull(instructions.icon)
@@ -38,7 +41,7 @@ class MainActivityUiTest {
         assertEquals("77", input.text.toString())
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         assertFalse(instructions.isVisible)
-        activity.onBackPressedDispatcher.onBackPressed()
+        activity.onBackPressed()
         assertTrue(instructions.isVisible)
         controller.pause().stop().destroy()
     }
@@ -47,7 +50,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val inputs = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().filter { it.tag?.toString()?.endsWith("_current") == true }
+        val inputs = numericInputs(root).filter { it.tag?.toString()?.endsWith("_current") == true }
         assertEquals("3000", inputs[0].text.toString())
         assertEquals("693", inputs[1].text.toString())
         val originalState = android.os.Bundle()
@@ -71,7 +74,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val input = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().first()
+        val input = numericInputs(root).first()
         val nextTab = views(root).filterIsInstance<TextView>().single { it.text.toString() == "UI 1" }
         input.setText("1")
         nextTab.performClick()
@@ -97,6 +100,9 @@ class MainActivityUiTest {
         assertTrue(views(root).filterIsInstance<TextView>().single { it.text.toString() == "UI 3" }.isSelected)
         controller.pause().stop().destroy()
     }
+    private fun numericInputs(root: View) = views(root).filterIsInstance<EditText>()
+        .filterNot { it is AutoCompleteTextView }
+
     private fun views(root: View): List<View> = listOf(root) + if (root is ViewGroup)
         (0 until root.childCount).flatMap { views(root.getChildAt(it)) } else emptyList()
 
@@ -104,15 +110,17 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         assertNotNull(toolbar.menu.getItem(0).icon)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         assertEquals("Настройки передачи", toolbar.title)
         assertNotNull(toolbar.navigationIcon)
-        activity.onBackPressedDispatcher.onBackPressed()
+        val callback = ReflectionHelpers.getField<OnBackInvokedCallback?>(activity, "backCallback")
+        requireNotNull(callback).onBackInvoked()
         assertEquals("Gekko UI", toolbar.title)
         assertFalse(activity.isFinishing)
         assertNull(toolbar.navigationIcon)
+        assertNull(ReflectionHelpers.getField<OnBackInvokedCallback?>(activity, "backCallback"))
         controller.pause().stop().destroy()
     }
 
@@ -121,7 +129,7 @@ class MainActivityUiTest {
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val all = views(root)
-        val edits = all.filterIsInstance<EditText>().filter { it is com.google.android.material.textfield.TextInputEditText }
+        val edits = numericInputs(root)
         edits[0].setText("77")
         all.filterIsInstance<TextView>().single { it.text.toString() == "UI 1" }.performClick()
         all.filterIsInstance<TextView>().single { it.text.toString() == "UI 0" }.performClick()
@@ -157,7 +165,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         fun measure(height: Int) {
             root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
@@ -165,7 +173,7 @@ class MainActivityUiTest {
             root.layout(0, 0, 1080, height)
         }
         measure(1920)
-        val inputs = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().filter { it.isShown }
+        val inputs = numericInputs(root).filter { it.isShown }
         assertEquals(3, inputs.size)
         val heights = inputs.map { it.measuredHeight }
         assertTrue(heights.all { it > 0 })
@@ -179,7 +187,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         assertNotNull(toolbar.menu.getItem(0).icon)
         assertNull(toolbar.subtitle)
         val texts = views(root).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
@@ -187,7 +195,7 @@ class MainActivityUiTest {
         assertTrue("Опции" in texts)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         assertEquals("Параметры телефона", toolbar.subtitle)
-        val inputs = views(root).filterIsInstance<com.google.android.material.textfield.TextInputEditText>().filter { it.isShown }
+        val inputs = numericInputs(root).filter { it.isShown }
         assertEquals(3, inputs.size)
         inputs[0].setText("9.5")
         inputs[1].setText("1")
@@ -207,7 +215,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         assertNull(toolbar.subtitle)
         assertEquals("Battery check", activity.resources.getStringArray(R.array.slot1)[4])
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
@@ -221,7 +229,7 @@ class MainActivityUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
-        val toolbar = views(root).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
         assertNull(toolbar.subtitle)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         views(root).filterIsInstance<TextView>().filter { it.text.toString() == "?" }[1].performClick()

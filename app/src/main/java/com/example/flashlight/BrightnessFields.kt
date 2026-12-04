@@ -5,11 +5,11 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
-import com.google.android.material.textfield.TextInputEditText
+import android.widget.EditText
 import kotlin.math.roundToInt
 
 /** Edits either unit and commits both fields to one hardware brightness level. */
-class BrightnessFields(val current: TextInputEditText, private val flux: TextInputEditText,
+class BrightnessFields(val current: EditText, private val flux: EditText,
                        private var model: FlashlightModel, hideKeyboard: () -> Unit) {
     private var updating = false
     private var editing = false

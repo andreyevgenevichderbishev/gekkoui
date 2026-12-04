@@ -18,12 +18,16 @@ APPLICATION_ID = "com.example.flashlight.absolute"
 ROOT_FILES = (
     ".gitignore", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
     "gradlew", "gradlew.bat", "LICENSE", "README.md", "RELEASE.md", "RELEASE-NOTES.md",
-    "MODEL-CATALOG.md", "ARCHITECTURE-REVIEW.md", "app/build.gradle.kts", "app/proguard-rules.pro",
+    "MODEL-CATALOG.md", "ARCHITECTURE-REVIEW.md", "app/build.gradle.kts",
 )
 SOURCE_DIRS = ("app/src", "gradle", "artwork", "tools", "docs")
 EXCLUDED_DIRS = {"build", ".gradle", ".kotlin", ".idea", "__pycache__"}
 SECRET_SUFFIXES = {".jks", ".keystore", ".p12", ".pfx", ".key", ".pem"}
 SECRET_NAMES = {"local.properties", "keystore.properties", "signing.properties"}
+APK_TOOLING_ENTRIES = {
+    "META-INF/com/android/build/gradle/app-metadata.properties",
+    "META-INF/version-control-info.textproto",
+}
 
 
 def command(*args, check=True):
@@ -92,6 +96,37 @@ def check_apk(args, java, aapt, zipalign, apksigner):
     return version_name
 
 
+def resource_inventory(aapt2, apk):
+    table = command(aapt2, "dump", "resources", apk).stdout
+    # Keep the resource IDs, types and configuration qualifiers, without their names.
+    return re.findall(r"(?m)^    resource (0x[0-9a-f]+ [^/\s]+)/\S+|^      (\([^)]*\))", table)
+
+
+def compact_apk(source, target, scratch, aapt, aapt2, zipalign):
+    unaligned = scratch / "compact-unaligned.apk"
+    command(aapt2, "optimize", "--collapse-resource-names", "--deduplicate-entry-values", "-o", unaligned, source)
+    with zipfile.ZipFile(unaligned) as compact:
+        tooling_entries = APK_TOOLING_ENTRIES.intersection(compact.namelist())
+    if tooling_entries:
+        command(aapt, "remove", unaligned, *sorted(tooling_entries))
+    command(zipalign, "-P", "16", "4", unaligned, target)
+    command(zipalign, "-c", "-P", "16", "4", target)
+
+    table = "resources.arsc"
+    with zipfile.ZipFile(source) as original, zipfile.ZipFile(target) as compact:
+        names = set(original.namelist()) - APK_TOOLING_ENTRIES
+        if names != set(compact.namelist()):
+            raise ValueError("Resource table optimization changed the APK file list")
+        for name in names - {table}:
+            if original.read(name) != compact.read(name):
+                raise ValueError(f"Resource table optimization changed APK contents: {name}")
+        if compact.getinfo(table).compress_type != zipfile.ZIP_STORED:
+            raise ValueError("The APK resource table must be stored uncompressed")
+    original_inventory = resource_inventory(aapt2, source)
+    if not original_inventory or original_inventory != resource_inventory(aapt2, target):
+        raise ValueError("Resource table optimization changed resource IDs or configurations")
+
+
 def check_aab(args, java, version_name, mapping_id):
     manifest = ET.fromstring(command(
         java, "-jar", args.bundletool, "dump", "manifest", f"--bundle={args.aab}", "--module=base",
@@ -114,10 +149,11 @@ def package(args):
     tools = args.build_tools.resolve()
     suffix = ".exe" if os.name == "nt" else ""
     aapt = tools / f"aapt{suffix}"
+    aapt2 = tools / f"aapt2{suffix}"
     zipalign = tools / f"zipalign{suffix}"
     apksigner = tools / "lib/apksigner.jar"
     java = Path(os.environ["JAVA_HOME"]) / f"bin/java{suffix}" if os.environ.get("JAVA_HOME") else shutil.which("java")
-    if java is None or not all(path.is_file() for path in (aapt, zipalign, apksigner)):
+    if java is None or not all(path.is_file() for path in (aapt, aapt2, zipalign, apksigner)):
         raise ValueError("Set JAVA_HOME and pass the SDK Build Tools directory")
 
     version_name = check_apk(args, java, aapt, zipalign, apksigner)
@@ -139,7 +175,7 @@ def package(args):
     with tempfile.TemporaryDirectory(prefix=".gekko-package-", dir=destination.parent) as temp:
         stage = Path(temp) / "release"
         stage.mkdir()
-        shutil.copyfile(args.apk, stage / f"{stem}-unsigned.apk")
+        compact_apk(args.apk, stage / f"{stem}-unsigned.apk", Path(temp), aapt, aapt2, zipalign)
         shutil.copyfile(args.mapping, stage / "mapping.txt")
         if args.aab is not None:
             shutil.copyfile(args.aab, stage / f"{stem}-unsigned.aab")

@@ -1,56 +1,43 @@
 package com.example.flashlight
 
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
+import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraAccessException
-import android.os.Handler
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
+import android.text.InputFilter
 import android.text.InputType
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.*
-import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.os.ConfigurationCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.switchmaterial.SwitchMaterial
-import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import java.math.BigDecimal
-import java.util.Locale
-import android.text.InputFilter
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
     override fun attachBaseContext(newBase: Context) {
-        val systemLanguage = ConfigurationCompat.getLocales(newBase.resources.configuration)[0]?.language
-        val locale = Locale.forLanguageTag(if (systemLanguage == "ru") "ru" else "en")
-        val configuration = Configuration(newBase.resources.configuration).apply {
-            setLocale(locale)
-            setLayoutDirection(locale)
-        }
-        super.attachBaseContext(newBase.createConfigurationContext(configuration))
+        super.attachBaseContext(newBase.localizedContext())
     }
     private lateinit var session: TransmissionSession
     private var helpDialog: AlertDialog? = null
     private var pendingResult: TransmissionSession.Result? = null
     private var inSettings = false
+    private var started = false
     private var selectedProfile = 0
-    private lateinit var toolbar: MaterialToolbar
+    private lateinit var toolbar: Toolbar
     private lateinit var gear: MenuItem
     private lateinit var instructions: MenuItem
     private lateinit var mainPage: LinearLayout
@@ -58,31 +45,30 @@ class MainActivity : AppCompatActivity() {
     private lateinit var mainScroll: ScrollView
     private lateinit var status: TextView
     private lateinit var settingsStatus: TextView
-    private lateinit var writeButton: MaterialButton
-    private lateinit var testButton: MaterialButton
-    private lateinit var durationField: TextInputEditText
-    private lateinit var correctionField: TextInputEditText
-    private lateinit var preparationField: TextInputEditText
+    private lateinit var writeButton: Button
+    private lateinit var testButton: Button
+    private lateinit var durationField: EditText
+    private lateinit var correctionField: EditText
+    private lateinit var preparationField: EditText
     private lateinit var level3: BrightnessFields
     private lateinit var level4: BrightnessFields
     private val catalog by lazy {
         FlashlightCatalog.fromJson(assets.open("flashlight-models.json").bufferedReader().use { it.readText() })
     }
     private lateinit var selectedModel: FlashlightModel
-    private lateinit var modelSelector: MaterialAutoCompleteTextView
     private lateinit var modelSummary: TextView
     private val tabs = mutableListOf<TextView>()
-    private val modeFields = mutableListOf<MaterialAutoCompleteTextView>()
+    private val modeFields = mutableListOf<AutoCompleteTextView>()
     private val modeValues = IntArray(9)
-    private lateinit var beacon: SwitchMaterial
-    private lateinit var backlight: SwitchMaterial
-    private lateinit var discrete: SwitchMaterial
-    private lateinit var memory: SwitchMaterial
+    private lateinit var beacon: Switch
+    private lateinit var backlight: Switch
+    private lateinit var discrete: Switch
+    private lateinit var memory: Switch
     private val drafts = arrayOfNulls<ProfileConfig>(4)
-    private lateinit var backCallback: OnBackPressedCallback
+    private var backCallback: OnBackInvokedCallback? = null
     private val repository by lazy { AppRepository(getSharedPreferences("UIs", Context.MODE_PRIVATE)) }
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
-    private fun color(id: Int) = ContextCompat.getColor(this, id)
+    private fun color(id: Int) = getColor(id)
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun row() = LinearLayout(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
     private fun text(value: String, size: Float = 14f, muted: Boolean = false) = TextView(this).apply {
@@ -96,16 +82,18 @@ class MainActivity : AppCompatActivity() {
         val handler = Handler(Looper.getMainLooper())
         session = TransmissionSession(hardware::transmit, { action -> handler.post(action) }, ::handleResult)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val root = column().apply { setBackgroundColor(color(R.color.ui_background)) }
-        toolbar = MaterialToolbar(this).apply {
+        val root = column().apply {
+            setBackgroundColor(color(R.color.ui_background))
+            isFocusableInTouchMode = true
+        }
+        toolbar = Toolbar(this).apply {
             title = "Gekko UI"
             setTitleTextColor(color(R.color.ui_text))
             setSubtitleTextColor(color(R.color.ui_muted))
             setBackgroundColor(color(R.color.ui_background))
             setNavigationOnClickListener { closeSettings() }
         }
-        gear = toolbar.menu.add(getString(R.string.transmission_settings)).apply {
+        gear = toolbar.menu.add(0, View.generateViewId(), 0, R.string.transmission_settings).apply {
             setIcon(R.drawable.ic_settings)
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             setOnMenuItemClickListener { openSettings(); true }
@@ -136,26 +124,15 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         // Only the scroll viewport shrinks. Fields/cards have natural or fixed heights.
         var keyboardWasVisible = false
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val keyboardVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+        val onKeyboardVisibility: (Boolean) -> Unit = { keyboardVisible ->
             if (keyboardWasVisible && !keyboardVisible) finishBrightnessEditing()
             keyboardWasVisible = keyboardVisible
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
             val focused = currentFocus
-            if (keyboard.bottom > 0 && focused is EditText) focused.post { focused.requestRectangleOnScreen(
-                android.graphics.Rect(0, 0, focused.width, focused.height + dp(20)), false) }
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
-        backCallback = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                if (session.isRunning) session.cancel()
-                else closeSettings()
+            if (keyboardVisible && focused is EditText) focused.post {
+                focused.requestRectangleOnScreen(Rect(0, 0, focused.width, focused.height + dp(20)), false)
             }
         }
-        onBackPressedDispatcher.addCallback(this, backCallback)
+        window.fitContent(root, onKeyboardVisibility)
         for (i in 0..3) drafts[i] = savedInstanceState?.getIntArray("draft$i")?.let { ProfileConfig.restore(i, it) }
         selectedProfile = (savedInstanceState?.getInt("profile", 0) ?: 0).coerceIn(0, 3)
         showProfile(selectedProfile)
@@ -175,16 +152,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun card(parent: LinearLayout, heading: String, subtitle: String? = null): LinearLayout {
-        val card = MaterialCardView(this).apply {
-            radius = dp(20).toFloat(); cardElevation = 0f
-            setCardBackgroundColor(color(R.color.ui_surface))
-            strokeColor = color(R.color.ui_border); strokeWidth = dp(1)
+        val inside = column().apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(color(R.color.ui_surface))
+                setStroke(dp(1), color(R.color.ui_border))
+            }
+            setPadding(dp(16), dp(16), dp(16), dp(16))
         }
-        val inside = column().apply { setPadding(dp(16), dp(16), dp(16), dp(16)) }
         inside.addView(text(heading, 18f).apply { setTypeface(typeface, Typeface.BOLD) })
         if (subtitle != null) inside.addView(text(subtitle, 13f, true).apply { setPadding(0, dp(4), 0, dp(8)) })
-        card.addView(inside)
-        parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+        parent.addView(inside, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
         return inside
     }
 
@@ -199,18 +177,41 @@ class MainActivity : AppCompatActivity() {
         return scroll to content
     }
 
-    private fun button(label: String, outlined: Boolean = false) = MaterialButton(this, null,
-        if (outlined) com.google.android.material.R.attr.materialButtonOutlinedStyle
-        else com.google.android.material.R.attr.materialButtonStyle).apply {
-        text = label; isAllCaps = false; cornerRadius = dp(14)
-        insetTop = 0; insetBottom = 0; minHeight = dp(52)
+    private fun button(label: String, outlined: Boolean = false) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        minHeight = dp(52)
+        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())
+        backgroundTintList = ColorStateList(states, intArrayOf(color(R.color.ui_tint),
+            color(if (outlined) R.color.ui_tint else R.color.ui_accent)))
+        setTextColor(ColorStateList(states, intArrayOf(color(R.color.ui_muted),
+            color(if (outlined) R.color.ui_text else R.color.ui_background))))
     }
 
     private fun field(parent: LinearLayout, label: String, suffix: String? = null,
-                      decimal: Boolean = false, signed: Boolean = false, help: String? = null): TextInputEditText {
+                      decimal: Boolean = false, signed: Boolean = false, help: String? = null): EditText {
+        val edit = EditText(this).apply {
+            id = View.generateViewId()
+            filters = arrayOf(InputFilter.LengthFilter(32))
+            setSingleLine(true)
+            textSize = 17f
+            val numericType = InputType.TYPE_CLASS_NUMBER or (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0) or
+                (if (signed) InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
+            inputType = numericType
+            if (decimal) {
+                keyListener = android.text.method.DigitsKeyListener.getInstance(
+                    if (signed) "0123456789.,-+" else "0123456789.,")
+                setRawInputType(numericType)
+            }
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            setOnEditorActionListener { _, action, _ ->
+                if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { hideKeyboard(); clearFocus(); true } else false
+            }
+        }
+        val heading = text(label, 15f).apply { labelFor = edit.id }
         if (help != null) {
             val header = row()
-            header.addView(text(label, 15f), LinearLayout.LayoutParams(0, -2, 1f))
+            header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
             header.addView(button("?", true).apply {
                 minWidth = 0; setPadding(0, 0, 0, 0)
                 contentDescription = getString(R.string.help_for, label)
@@ -223,27 +224,46 @@ class MainActivity : AppCompatActivity() {
                 }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             parent.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        } else {
+            parent.addView(heading, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         }
-        val box = TextInputLayout(this).apply {
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
-            hint = label; suffixText = suffix
+        val input = row()
+        input.addView(edit, LinearLayout.LayoutParams(0, -2, 1f))
+        if (suffix != null) {
+            val unit = text(suffix, 14f, true).apply {
+                gravity = android.view.Gravity.END
+                setSingleLine(true)
+            }
+            input.addView(unit, LinearLayout.LayoutParams(dp(34), -2))
         }
-        val edit = TextInputEditText(box.context).apply {
-            filters = arrayOf(InputFilter.LengthFilter(32))
-            setSingleLine(true); textSize = 17f
-            inputType = InputType.TYPE_CLASS_NUMBER or (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0) or
-                (if (signed) InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
-            if (decimal) keyListener = android.text.method.DigitsKeyListener.getInstance(
-                if (signed) "0123456789.,-+" else "0123456789.,")
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-            setOnEditorActionListener { _, action, _ ->
-                if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { hideKeyboard(); clearFocus(); true } else false
+        parent.addView(input, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        return edit
+    }
+
+    private fun choice(parent: LinearLayout, label: String, options: List<String>, onChoice: (Int) -> Unit): AutoCompleteTextView {
+        val menu = AutoCompleteTextView(this).apply {
+            id = View.generateViewId()
+            setSingleLine(true)
+            inputType = InputType.TYPE_NULL
+            keyListener = null
+            isFocusable = true
+            isCursorVisible = false
+            showSoftInputOnFocus = false
+            minHeight = dp(48)
+            val arrow = getDrawable(android.R.drawable.arrow_down_float)?.mutate()?.apply {
+                setTint(color(R.color.ui_muted))
+            }
+            setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, arrow, null)
+            setAdapter(ArrayAdapter(this@MainActivity, android.R.layout.simple_dropdown_item_1line, options))
+            setOnClickListener { hideKeyboard(); showDropDown() }
+            setOnItemClickListener { _, _, position, _ ->
+                if (position in options.indices) onChoice(position)
             }
         }
-        box.addView(edit, LinearLayout.LayoutParams(-1, -2))
-        parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(8) })
-        return edit
+        parent.addView(text(label, 14f, true).apply { labelFor = menu.id },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        parent.addView(menu, LinearLayout.LayoutParams(-1, -2))
+        return menu
     }
 
     private fun brightnessFields(parent: LinearLayout, label: String, key: String): BrightnessFields {
@@ -326,21 +346,9 @@ class MainActivity : AppCompatActivity() {
         mainScroll = scroller
         val actions = card(content, getString(R.string.button_actions), getString(R.string.button_legend))
         val labels = arrayOf("2C", "2C + H", "3C", "3C + H", "4C", "4C + H", "5C", "5C + H", "6C")
-        val options = resources.getStringArray(R.array.slot1)
+        val options = resources.getStringArray(R.array.slot1).toList()
         for (i in labels.indices) {
-            val box = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle).apply {
-                hint = labels[i]
-                setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
-            }
-            val menu = MaterialAutoCompleteTextView(box.context).apply {
-                inputType = InputType.TYPE_NULL
-                setAdapter(ArrayAdapter(this@MainActivity, android.R.layout.simple_dropdown_item_1line, options))
-                setOnItemClickListener { _, _, position, _ -> modeValues[i] = position }
-                setOnClickListener { hideKeyboard(); showDropDown() }
-            }
-            box.addView(menu, LinearLayout.LayoutParams(-1, -2))
-            actions.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            modeFields += menu
+            modeFields += choice(actions, labels[i], options) { position -> modeValues[i] = position }
         }
         val levels = card(content, getString(R.string.brightness_levels))
         modelSummary = text("", 13f, true).apply { setPadding(0, dp(4), 0, dp(8)) }
@@ -349,7 +357,7 @@ class MainActivity : AppCompatActivity() {
         level4 = brightnessFields(levels, getString(R.string.level_4), "main")
         level3 = brightnessFields(levels, getString(R.string.level_3), "additional")
         val features = card(content, getString(R.string.flashlight_behavior))
-        fun addToggle(label: Int) = SwitchMaterial(this).apply {
+        fun addToggle(label: Int) = Switch(this).apply {
             setText(label)
             textSize = 16f
             minHeight = dp(52)
@@ -390,25 +398,14 @@ class MainActivity : AppCompatActivity() {
         val page = column()
         val (_, content) = scroll(page)
         val models = card(content, getString(R.string.flashlight_model), getString(R.string.model_selection_hint))
-        val modelBox = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle).apply {
-            hint = getString(R.string.flashlight_model)
-            setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
+        val modelSelector = choice(models, getString(R.string.flashlight_model), catalog.models.map { it.label }) { position ->
+            selectedModel = catalog.models[position]
+            repository.saveModelId(selectedModel.id)
+            level3.changeModel(selectedModel); level4.changeModel(selectedModel)
+            updateModelSummary()
         }
-        modelSelector = MaterialAutoCompleteTextView(modelBox.context).apply {
-            tag = "flashlight_model"; inputType = InputType.TYPE_NULL
-            setAdapter(ArrayAdapter(this@MainActivity, android.R.layout.simple_dropdown_item_1line,
-                catalog.models.map { it.label }))
-            setText(selectedModel.label, false)
-            setOnClickListener { hideKeyboard(); showDropDown() }
-            setOnItemClickListener { _, _, position, _ ->
-                selectedModel = catalog.models[position]
-                repository.saveModelId(selectedModel.id)
-                level3.changeModel(selectedModel); level4.changeModel(selectedModel)
-                updateModelSummary()
-            }
-        }
-        modelBox.addView(modelSelector, LinearLayout.LayoutParams(-1, -2))
-        models.addView(modelBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        modelSelector.tag = "flashlight_model"
+        modelSelector.setText(selectedModel.label, false)
         val timing = card(content, getString(R.string.fine_tuning), getString(R.string.phone_tuning))
         timing.addView(text(getString(R.string.phone_tuning_speed_hint), 13f, true))
         durationField = field(timing, getString(R.string.bit_duration), getString(R.string.milliseconds), true, help =
@@ -518,11 +515,39 @@ class MainActivity : AppCompatActivity() {
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
         toolbar.title = if (show) getString(R.string.transmission_settings) else "Gekko UI"
         toolbar.subtitle = if (show) getString(R.string.phone_parameters) else null
-        toolbar.navigationIcon = if (show) ContextCompat.getDrawable(this, R.drawable.ic_back) else null
+        toolbar.navigationIcon = if (show) getDrawable(R.drawable.ic_back) else null
         toolbar.navigationContentDescription = getString(R.string.return_profile)
         gear.isVisible = !show
         instructions.isVisible = !show
-        backCallback.isEnabled = show || session.isRunning
+        updateBackCallback(show || session.isRunning)
+    }
+
+    private fun updateBackCallback(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < 33 || enabled == (backCallback != null)) return
+        if (enabled) {
+            val callback = OnBackInvokedCallback { handleBackAction() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        } else {
+            backCallback?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
+            backCallback = null
+        }
+    }
+
+    @SuppressLint("GestureBackNavigation") // API 33+ uses the platform OnBackInvokedDispatcher.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (!handleBackAction()) super.onBackPressed()
+    }
+
+    private fun handleBackAction(): Boolean {
+        if (session.isRunning) {
+            session.cancel()
+            return true
+        }
+        if (!inSettings) return false
+        closeSettings()
+        return true
     }
     private fun closeSettings() {
         if (!inSettings || session.isRunning) return
@@ -536,8 +561,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun hideKeyboard() {
         finishBrightnessEditing()
-        WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
-        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.hide(WindowInsets.Type.ime())
+        } else {
+            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        }
     }
     private fun toast(message: String?) {
         if (!isDestroyed && !isFinishing) Toast.makeText(this,
@@ -548,7 +576,7 @@ class MainActivity : AppCompatActivity() {
         settingsStatus.text = message
     }
 
-    private fun transmit(cancelButton: MaterialButton, message: () -> String) {
+    private fun transmit(cancelButton: Button, message: () -> String) {
         val pressedAt = System.nanoTime()
         if (session.isRunning) { session.cancel(); setStatus(getString(R.string.cancelling)); return }
         try {
@@ -571,7 +599,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleResult(result: TransmissionSession.Result) {
         if (isDestroyed) return
-        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+        if (!started) {
             pendingResult = result
             return
         }
@@ -592,7 +620,7 @@ class MainActivity : AppCompatActivity() {
             if (!isFinishing) toast(message)
         }
     }
-    private fun setSending(cancelButton: MaterialButton?) {
+    private fun setSending(cancelButton: Button?) {
         val sending = cancelButton != null
         fun update(view: View) {
             view.isEnabled = !sending
@@ -606,7 +634,7 @@ class MainActivity : AppCompatActivity() {
         }
         toolbar.isEnabled = !sending; gear.isEnabled = !sending
         instructions.isEnabled = !sending
-        backCallback.isEnabled = sending || inSettings
+        updateBackCallback(sending || inSettings)
     }
     override fun onSaveInstanceState(outState: Bundle) {
         drafts[selectedProfile] = captureConfig(false)
@@ -621,13 +649,20 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onStart() {
         super.onStart()
+        started = true
         pendingResult?.let { pendingResult = null; handleResult(it) }
     }
     override fun onStop() {
+        started = false
         session.cancel()
         helpDialog?.dismiss()
         helpDialog = null
         super.onStop()
     }
-    override fun onDestroy() { session.detach(); pendingResult = null; super.onDestroy() }
+    override fun onDestroy() {
+        updateBackCallback(false)
+        session.detach()
+        pendingResult = null
+        super.onDestroy()
+    }
 }

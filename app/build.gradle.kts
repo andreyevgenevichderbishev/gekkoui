@@ -7,10 +7,13 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "com.example.flashlight.absolute"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
-        versionCode = 17
+        versionCode = 25
         versionName = "2.0"
+    }
+    androidResources {
+        localeFilters.addAll(listOf("en", "ru"))
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
@@ -19,18 +22,19 @@ android {
     kotlinOptions { jvmTarget = "1.8" }
     testOptions { unitTests.isIncludeAndroidResources = true }
     bundle { language { enableSplit = false } }
+    packaging {
+        // The app has no kotlin-reflect dependency. Keep executable Kotlin code and omit its tooling data.
+        resources.excludes += listOf("**/*.kotlin_builtins", "kotlin-tooling-metadata.json")
+    }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
 }
 dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("androidx.activity:activity:1.10.1")
-    implementation("com.google.android.material:material:1.12.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }

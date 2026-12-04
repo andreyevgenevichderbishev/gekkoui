@@ -5,10 +5,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputEditText
+import android.app.AlertDialog
+import android.widget.EditText
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,8 +59,8 @@ class ProfileResetUiTest {
             for (other in 0..3) assertArrayEquals(if (other<=profile) factory[other] else custom(other),repo.profile(other).toLegacyValues())
             assertEquals(timing,repo.settings())
             assertEquals("gekko_1_0",repo.modelId())
-            assertEquals("3000",(all(a).single { it.tag=="main_current" } as TextInputEditText).text.toString())
-            assertEquals("900",(all(a).single { it.tag=="main_flux" } as TextInputEditText).text.toString())
+            assertEquals("3000",(all(a).single { it.tag=="main_current" } as EditText).text.toString())
+            assertEquals("900",(all(a).single { it.tag=="main_flux" } as EditText).text.toString())
             assertNull(shadowOf(a).nextStartedActivity)
         }
         controller.pause().stop().destroy()
@@ -75,7 +73,7 @@ class ProfileResetUiTest {
         val repo=AppRepository(prefs);repo.saveProfile(ProfileConfig.restore(0, custom(0)))
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val a=controller.get()
-        val flux=all(a).single { it.tag=="main_flux" } as TextInputEditText
+        val flux=all(a).single { it.tag=="main_flux" } as EditText
         flux.setText("9999")
         dialog(a).getButton(AlertDialog.BUTTON_NEGATIVE).performClick(); shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals("1100",flux.text.toString())
@@ -90,7 +88,7 @@ class ProfileResetUiTest {
     @Test fun resettingSelectedProfileKeepsOtherUnsavedDrafts() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val a=controller.get()
-        val current=all(a).single { it.tag=="main_current" } as TextInputEditText
+        val current=all(a).single { it.tag=="main_current" } as EditText
         current.setText("77")
         all(a).filterIsInstance<TextView>().single { it.text.toString()=="UI 2" }.performClick()
         current.setText("780")

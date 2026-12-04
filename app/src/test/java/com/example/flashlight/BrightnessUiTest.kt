@@ -4,19 +4,20 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import android.graphics.Insets
+import android.view.WindowInsets
 import android.widget.TextView
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import com.google.android.material.textfield.TextInputEditText
+import android.widget.Toolbar
+import android.widget.AutoCompleteTextView
+import android.widget.EditText
+import android.widget.ListPopupWindow
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
@@ -24,13 +25,19 @@ class BrightnessUiTest {
     private fun views(view: View): List<View> = listOf(view) + if (view is ViewGroup)
         (0 until view.childCount).flatMap { views(view.getChildAt(it)) } else emptyList()
     private fun all(a: MainActivity) = views(a.findViewById(android.R.id.content))
-    private fun edit(a: MainActivity, tag: String) = all(a).single { it.tag == tag } as TextInputEditText
+    private fun edit(a: MainActivity, tag: String) = all(a).single { it.tag == tag } as EditText
     private fun model(a: MainActivity) = FlashlightCatalog.fromJson(a.assets.open("flashlight-models.json")
         .bufferedReader().use { it.readText() }).model("gekko_1_1w")
     private fun selectModel(a: MainActivity, index: Int) {
-        val selector = all(a).single { it.tag == "flashlight_model" } as MaterialAutoCompleteTextView
-        selector.setText(selector.adapter.getItem(index).toString(), false)
-        selector.onItemClickListener!!.onItemClick(null, null, index, index.toLong())
+        val selector = all(a).single { it.tag == "flashlight_model" } as AutoCompleteTextView
+        val expected = selector.adapter.getItem(index).toString()
+        assertTrue(selector.performClick())
+        assertTrue(selector.isPopupShowing)
+        val popup = ReflectionHelpers.getField<ListPopupWindow>(selector, "mPopup")
+        val list = requireNotNull(popup.listView)
+        val row = list.adapter.getView(index, null, list)
+        assertTrue(list.performItemClick(row, index, list.adapter.getItemId(index)))
+        assertEquals(expected, selector.text.toString())
     }
     @Test fun eitherInputUpdatesPartnerAndEncodesTheCorrectProtocolFields() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -54,7 +61,7 @@ class BrightnessUiTest {
 
         fun choosePreset(field: String, position: Int, expectedOption: String) {
             assertTrue(all(activity).single { it.tag == "${field}_presets" }.performClick())
-            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
             val list = requireNotNull(dialog.listView)
             assertEquals(5, list.adapter.count)
             assertTrue(list.adapter.getItem(position).toString().contains(expectedOption))
@@ -66,10 +73,10 @@ class BrightnessUiTest {
         val mainCurrent = edit(activity, "main_current").text.toString()
         assertEquals("740", mainCurrent)
 
-        val toolbar = all(activity).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = all(activity).filterIsInstance<Toolbar>().single()
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         selectModel(activity, 1)
-        activity.onBackPressedDispatcher.onBackPressed()
+        activity.onBackPressed()
 
         choosePreset("additional", 3, "300 лм")
         assertEquals("300", edit(activity, "additional_flux").text.toString())
@@ -92,7 +99,7 @@ class BrightnessUiTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val a = controller.get()
         edit(a,"additional_current").setText("1000")
-        val toolbar = all(a).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = all(a).filterIsInstance<Toolbar>().single()
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId,0)
         selectModel(a,1)
         assertEquals("3000",edit(a,"main_current").text.toString())
@@ -100,7 +107,7 @@ class BrightnessUiTest {
         assertTrue(all(a).filterIsInstance<TextView>().any { it.text.toString() == "1.0 — до 900 лм при 3 А" })
         assertEquals("1006",edit(a,"additional_current").text.toString())
         assertEquals("gekko_1_0",a.getSharedPreferences("UIs",0).getString("flashlight_model_id",null))
-        a.onBackPressedDispatcher.onBackPressed()
+        a.onBackPressed()
         controller.pause().stop().destroy()
         val reopened = Robolectric.buildActivity(MainActivity::class.java).setup()
         assertEquals("900",edit(reopened.get(),"main_flux").text.toString())
@@ -128,12 +135,12 @@ class BrightnessUiTest {
         val flux = edit(a, "main_flux")
         val root = a.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         fun keyboard(visible: Boolean) {
-            val ime = WindowInsetsCompat.Type.ime()
-            ViewCompat.dispatchApplyWindowInsets(root, WindowInsetsCompat.Builder()
+            val ime = WindowInsets.Type.ime()
+            root.dispatchApplyWindowInsets(WindowInsets.Builder()
                 .setInsets(ime, if (visible) Insets.of(0, 0, 300, 300) else Insets.NONE)
                 .setVisible(ime, visible).build())
         }
-        fun outOfRange(field: TextInputEditText, raw: String, limit: String, warning: String) {
+        fun outOfRange(field: EditText, raw: String, limit: String, warning: String) {
             field.requestFocus()
             keyboard(true)
             field.setText(raw)
@@ -149,10 +156,10 @@ class BrightnessUiTest {
         outOfRange(flux, "0", "1", "Введите целое число от 1 до 1100 лм")
         assertEquals("3", edit(a, "main_current").text.toString())
         outOfRange(flux, "1200", "1100", "Введите целое число от 1 до 1100 лм")
-        val toolbar = all(a).filterIsInstance<MaterialToolbar>().single()
+        val toolbar = all(a).filterIsInstance<Toolbar>().single()
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
         selectModel(a, 1)
-        a.onBackPressedDispatcher.onBackPressed()
+        a.onBackPressed()
         outOfRange(flux, "1100", "900", "Введите целое число от 1 до 900 лм")
         val current = edit(a, "main_current")
         val currentWarning = "Введите целое число от 3 до 3000 мА"

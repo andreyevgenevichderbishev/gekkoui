@@ -4,12 +4,11 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 /** A monotonic piecewise-linear curve. Fractions are normalized to the last point. */
-class LedCurve(val minimumDocumentedCurrentMa: Int, points: List<Pair<Double, Double>>) {
+class LedCurve(points: List<Pair<Double, Double>>) {
     private val points = points.toList()
     init {
         require(points.size >= 2 && points.first() == (0.0 to 0.0))
         require(points.last().first == LevelCurrent.maxMilliamps.toDouble() && points.last().second == 1.0)
-        require(minimumDocumentedCurrentMa in 0..LevelCurrent.maxMilliamps)
         require(points.all { it.first.isFinite() && it.second.isFinite() })
         require(points.zipWithNext().all { (a, b) -> b.first > a.first && b.second > a.second })
     }
@@ -18,7 +17,7 @@ class LedCurve(val minimumDocumentedCurrentMa: Int, points: List<Pair<Double, Do
     fun calibrated(anchors: List<Pair<Double, Double>>): LedCurve {
         val currents = (points.map { it.first } + anchors.map { it.first }).distinct().sorted()
         var upper = 1
-        return LedCurve(minimumDocumentedCurrentMa, currents.map { current ->
+        return LedCurve(currents.map { current ->
             while (current > anchors[upper].first) upper++
             val (lowerMa, lowerFlux) = anchors[upper - 1]
             val (upperMa, upperFlux) = anchors[upper]
@@ -44,7 +43,7 @@ class LedCurve(val minimumDocumentedCurrentMa: Int, points: List<Pair<Double, Do
     }
 }
 
-data class FlashlightModel(val id: String, val label: String, val led: String,
+data class FlashlightModel(val id: String, val label: String,
                            val lumensAtMax: Int, val curve: LedCurve,
                            val presetLumens: List<Int> = emptyList()) {
     init {
@@ -86,7 +85,7 @@ class FlashlightCatalog(val models: List<FlashlightModel>, val defaultModelId: S
             val byId = (0 until curves.length()).associate { index ->
                 val item = curves.getJSONObject(index)
                 val points = item.getJSONArray("points")
-                item.getString("id") to LedCurve(item.getInt("minimumDocumentedCurrentMa"),
+                item.getString("id") to LedCurve(
                     (0 until points.length()).map {
                         points.getJSONArray(it).let { p -> p.getDouble(0) to p.getDouble(1) }
                     })
@@ -97,7 +96,7 @@ class FlashlightCatalog(val models: List<FlashlightModel>, val defaultModelId: S
                 val presets = item.optJSONArray("presetLumens")
                 val presetLumens = if (presets == null) emptyList()
                     else List(presets.length()) { presets.getInt(it) }
-                FlashlightModel(item.getString("id"), item.getString("label"), item.getString("led"),
+                FlashlightModel(item.getString("id"), item.getString("label"),
                     item.getInt("lumensAtMax"), byId.getValue(item.getString("curveId")), presetLumens)
             }, root.getString("defaultModelId"))
         }

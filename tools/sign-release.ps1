@@ -51,13 +51,17 @@ $expected = "^package: name='com\.example\.flashlight\.absolute' versionCode='$V
 if (-not ($badging -match $expected) -or ($badging -contains 'application-debuggable')) {
     throw "Expected a release APK for com.example.flashlight.absolute with versionCode $VersionCode."
 }
+$minSdk = [regex]::Match(($badging -join "`n"), "(?m)^sdkVersion:'(\d+)'$")
+if (-not $minSdk.Success) { throw 'Could not read the minimum Android API level.' }
+$v1SigningEnabled = if ([int]$minSdk.Groups[1].Value -lt 24) { 'true' } else { 'false' }
 
 # AGP aligns this APK when building it. Validate before signing; never modify a signed APK.
 & $zipalign -c -P 16 4 $unsignedPath
 if ($LASTEXITCODE -ne 0) { throw 'APK alignment check failed. Rebuild with Gradle before signing.' }
 
 # No password arguments or files: apksigner prompts interactively in the terminal.
-& $apksigner sign --ks $keyPath --ks-key-alias $Alias --out $outputPath $unsignedPath
+& $apksigner sign --v1-signing-enabled $v1SigningEnabled --v4-signing-enabled false `
+    --ks $keyPath --ks-key-alias $Alias --out $outputPath $unsignedPath
 if ($LASTEXITCODE -ne 0) { throw 'Signing failed. Do not distribute the output.' }
 & $apksigner verify --verbose --print-certs $outputPath
 if ($LASTEXITCODE -ne 0) { throw 'Signature verification failed. Do not distribute the output.' }
