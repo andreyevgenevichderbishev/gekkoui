@@ -1,4 +1,4 @@
-# Gekko UI 2.0
+# Gekko UI 2.0 (20) — Material Design
 
 Android-конфигуратор фонарей Gekko 1.0 и 1.1W. Передаёт настройки вспышкой
 смартфона. Android 6.0+ (API 23), target/compile SDK 36.
@@ -42,9 +42,9 @@ Release включает R8 и сокращение ресурсов, отлад
 
 ## Выпуск
 
-Инструкция подписи: [RELEASE.md](RELEASE.md).
-Описание выпуска: [RELEASE-NOTES.md](RELEASE-NOTES.md).
-Новые комплекты размещаются в `release/v<версия>-<номер сборки>/`. Старые тестовые APK лежат в `archive/test-apks/`.
+Порядок сборки и подписи описан в [RELEASE.md](RELEASE.md).
+[Скачать подписанный APK](https://github.com/andreyevgenevichderbishev/gekkoui/releases/tag/v2.0-20) · [Все версии](https://github.com/andreyevgenevichderbishev/gekkoui#скачать-apk)
+Новые комплекты размещаются в `release/v<версия>-<номер сборки>/`.
 Для пользователей предназначен APK с постоянной release-подписью.
 Неподписанный APK установить нельзя; debug APK нужен только для тестирования.
 
@@ -55,4 +55,3 @@ TransmissionSession / AbsoluteTransmitter (отправка).
 на физическом телефоне и фонаре, особенно для оптимизированной release-сборки.
 
 Исходная лицензия проекта — GPLv3, см. [LICENSE](LICENSE).
-История доработок: [docs/DEVELOPMENT-HISTORY.md](docs/DEVELOPMENT-HISTORY.md).
