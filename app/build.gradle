@@ -3,14 +3,6 @@ plugins {
 }
 
 android {
-    signingConfigs {
-        debug {
-            storeFile file('D:\\Key\\qwerty.jks')
-            storePassword '21as65'
-            keyPassword '21as65'
-            keyAlias 'key0'
-        }
-    }
     namespace 'com.example.flashlight'
     compileSdk 33
 
