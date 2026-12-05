@@ -8,7 +8,7 @@ Gekko UI настраивает налобные фонари «Яркий Лу�
 | --- | --- | --- | --- |
 | **Gekko UI 2.0 (25) Lite** | **7.0+** | Kotlin, 2026. Компактная сборка со стандартными элементами Android. | [APK](https://github.com/andreyevgenevichderbishev/gekkoui/releases/download/v2.0-25/Gekko-UI-2.0-25.apk) · [Релиз](https://github.com/andreyevgenevichderbishev/gekkoui/releases/tag/v2.0-25) |
 | **Gekko UI 2.0 (20)** | **6.0+** | Kotlin, 2026. Интерфейс Material Design. | [APK](https://github.com/andreyevgenevichderbishev/gekkoui/releases/download/v2.0-20/Gekko-UI-2.0-20.apk) · [Релиз](https://github.com/andreyevgenevichderbishev/gekkoui/releases/tag/v2.0-20) |
-| **Gekko UI 1.3** | **6.0+** | Архивная Java-версия. Первые сборки Java-линейки появились в 2022 году. | [APK](https://raw.githubusercontent.com/andreyevgenevichderbishev/gekkoui/589e11a2e3ca7f214f10f9b6c399ba15b63fb0c8/app/release/app-release.apk) |
+| **Gekko UI 1.3** | **6.0+** | Архивная Java-версия. Первые сборки Java-линейки появились в 2022 году. | [APK](https://github.com/andreyevgenevichderbishev/gekkoui/releases/download/v1.3/Gekko-UI-1.3.apk) · [Релиз](https://github.com/andreyevgenevichderbishev/gekkoui/releases/tag/v1.3) |
 
 Для Android 7.0 и новее подойдёт Lite. На Android 6.0 используйте сборку 20. Сборки 20 и 25 имеют один идентификатор приложения, поэтому Android устанавливает 25 как обновление поверх 20. Версия 1.3 устанавливается отдельно.
 
@@ -27,6 +27,6 @@ Gekko UI настраивает налобные фонари «Яркий Лу�
 
 - [2.0 (25) Lite](https://github.com/andreyevgenevichderbishev/gekkoui/tree/release/lite-25)
 - [2.0 (20) Material Design](https://github.com/andreyevgenevichderbishev/gekkoui/tree/release/eeprom-20)
-- [1.3 Java, архив](https://github.com/andreyevgenevichderbishev/gekkoui/tree/bc61989d780a7b8d112ff68d275b46c37835d354)
+- [1.3 Java, архив](https://github.com/andreyevgenevichderbishev/gekkoui/tree/v1.3)
 
 Автор приложения — Андрей Дербышев (AEDe). Оптическую настройку предусмотрел разработчик драйвера Inferion. Исходный код распространяется по [GNU GPL v3](LICENSE).
