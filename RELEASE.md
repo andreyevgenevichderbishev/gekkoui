@@ -2,8 +2,7 @@
 
 Идентификатор приложения — `com.example.flashlight.absolute`. Перед публикацией
 обновления увеличьте `versionCode` в `app/build.gradle.kts` и используйте прежний
-постоянный ключ приложения. Архив первого выпуска 2.0 (сборка 12) хранится в
-`release/v2.0/`.
+постоянный ключ приложения.
 
 ## Сборка и упаковка
 
@@ -13,7 +12,7 @@
 ```powershell
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17"
 $tools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0"
-$code = 14
+$code = 25
 
 .\gradlew.bat :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
 if ($LASTEXITCODE -ne 0) { throw 'Release verification failed.' }
@@ -25,7 +24,7 @@ python .\tools\package-release.py `
   --build-tools $tools
 ```
 
-Для версии 2.0 и номера 14 скрипт создаст `release/v2.0-14/` с APK, исходниками,
+Для версии 2.0 и номера 25 скрипт создаст `release/v2.0-25/` с APK, исходниками,
 `mapping.txt` и `SHA256SUMS.txt`. Используйте сборку и упаковку подряд, чтобы
 исходники в ZIP соответствовали APK. Скрипт сверяет манифест, выравнивание,
 отсутствие подписи, содержимое встроенных материалов и идентификатор R8. При

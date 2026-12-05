@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APPLICATION_ID = "com.example.flashlight.absolute"
 ROOT_FILES = (
     ".gitignore", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
-    "gradlew", "gradlew.bat", "LICENSE", "README.md", "RELEASE.md", "RELEASE-NOTES.md",
-    "MODEL-CATALOG.md", "ARCHITECTURE-REVIEW.md", "app/build.gradle.kts",
+    "gradlew", "gradlew.bat", "LICENSE", "README.md", "RELEASE.md",
+    "MODEL-CATALOG.md", "app/build.gradle.kts",
 )
 SOURCE_DIRS = ("app/src", "gradle", "artwork", "tools", "docs")
 EXCLUDED_DIRS = {"build", ".gradle", ".kotlin", ".idea", "__pycache__"}
