@@ -6,8 +6,7 @@
     <string name="transmission_busy">Предыдущая передача ещё останавливается. Повторите через несколько секунд.</string>
     <string name="no_flash">Не найдена камера с доступной вспышкой.</string>
     <string name="camera_denied">Система запретила доступ к вспышке. Проверьте настройки конфиденциальности камеры и закройте другие приложения камеры.</string>
-    <string name="transmission_settings">Настройки передачи</string>
-    <string name="phone_parameters">Параметры телефона</string>
+    <string name="transmission_settings">Настройки</string>
     <string name="help_for">Пояснение: %1$s</string>
     <string name="understood">Понятно</string>
     <string name="profile_description">Профиль UI %1$d</string>
@@ -55,6 +54,12 @@
     <string name="test_instructions">Переведите фонарь в режим программирования, затем запустите тест</string>
     <string name="test_unlock">Тест — разблокировка</string>
     <string name="test_description">Тест отправляет ключ разблокировки. Приём проверяйте по индикатору фонаря.</string>
+    <string name="voltmeter_calibration">Калибровка вольтметра</string>
+    <string name="calibration_voltage">Напряжение аккумулятора</string>
+    <string name="volts">В</string>
+    <string name="calibration_voltage_help">Измерьте напряжение мультиметром, вставьте тот же аккумулятор в фонарь и запишите результат. При первом запуске после выхода из загрузчика вольтметр откалибруется по этому замеру. Для этого нужен патч Trunite с калибруемым вольтметром.</string>
+    <string name="write_calibration_voltage">Записать напряжение</string>
+    <string name="error_calibration_voltage">Введите от 2,560 до 4,351 В, до трёх знаков после запятой.</string>
     <string name="settings_saved_hint">Настройки сохраняются при тесте или возврате</string>
     <string name="save_return">Сохранить и вернуться</string>
     <string name="return_profile">Вернуться к профилю</string>

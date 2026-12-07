@@ -47,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var settingsStatus: TextView
     private lateinit var writeButton: Button
     private lateinit var testButton: Button
+    private lateinit var voltageWriteButton: Button
+    private lateinit var voltageField: EditText
     private lateinit var durationField: EditText
     private lateinit var correctionField: EditText
     private lateinit var preparationField: EditText
@@ -104,7 +106,6 @@ class MainActivity : Activity() {
         toolbar = Toolbar(this).apply {
             title = getString(R.string.app_name)
             setTitleTextColor(color(R.color.ui_text))
-            setSubtitleTextColor(color(R.color.ui_muted))
             setBackgroundColor(color(R.color.ui_background))
             setNavigationOnClickListener { closeSettings() }
         }
@@ -156,6 +157,7 @@ class MainActivity : Activity() {
             durationField.setText(savedInstanceState.getString("duration"))
             correctionField.setText(savedInstanceState.getString("correction"))
             preparationField.setText(savedInstanceState.getString("preparation"))
+            voltageField.setText(savedInstanceState.getString("calibrationVoltage"))
             showSettings(true)
         }
         savedInstanceState?.let { state ->
@@ -490,6 +492,20 @@ class MainActivity : Activity() {
         }
         test.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
         test.addView(text(getString(R.string.test_description), 13f, true).apply { setPadding(0, dp(12), 0, 0) })
+        val calibration = card(content, getString(R.string.voltmeter_calibration))
+        voltageField = field(calibration, getString(R.string.calibration_voltage), getString(R.string.volts),
+            decimal = true, help = getString(R.string.calibration_voltage_help))
+        voltageWriteButton = button(getString(R.string.write_calibration_voltage))
+        voltageWriteButton.setOnClickListener {
+            transmit(voltageWriteButton) {
+                val word = IndigoCalibration.voltageRequest(voltageField.text.toString())
+                val error = getString(R.string.error_calibration_voltage)
+                voltageField.error = if (word == null) error else null
+                if (word == null) voltageField.requestFocus()
+                LegacyProtocol.writeEepromWord(IndigoCalibration.VOLTAGE_ADDRESS, requireNotNull(word) { error })
+            }
+        }
+        calibration.addView(voltageWriteButton, LinearLayout.LayoutParams(-1, -2))
         val dock = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)); setBackgroundColor(color(R.color.ui_surface)) }
         settingsStatus = text(getString(R.string.settings_saved_hint), 12f, true).apply { setPadding(0, 0, 0, dp(8)) }
         dock.addView(settingsStatus)
@@ -593,7 +609,6 @@ class MainActivity : Activity() {
         mainPage.visibility = if (show) View.GONE else View.VISIBLE
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
         toolbar.title = if (show) getString(R.string.transmission_settings) else getString(R.string.app_name)
-        toolbar.subtitle = if (show) getString(R.string.phone_parameters) else null
         toolbar.navigationIcon = if (show) getDrawable(R.drawable.ic_back) else null
         toolbar.navigationContentDescription = getString(R.string.return_profile)
         gear.isVisible = !show
@@ -708,7 +723,11 @@ class MainActivity : Activity() {
             if (view is ViewGroup) for (i in 0 until view.childCount) update(view.getChildAt(i))
         }
         update(mainPage); update(settingsPage)
-        val actions = listOf(writeButton to R.string.write, testButton to R.string.test_unlock)
+        val actions = listOf(
+            writeButton to R.string.write,
+            testButton to R.string.test_unlock,
+            voltageWriteButton to R.string.write_calibration_voltage,
+        )
         for ((button, label) in actions) {
             button.isEnabled = !sending || button == cancelButton
             button.setText(if (button == cancelButton) R.string.cancel else label)
@@ -723,6 +742,7 @@ class MainActivity : Activity() {
         outState.putInt("profile", selectedProfile); outState.putBoolean("settings", inSettings)
         outState.putString("duration", durationField.text.toString()); outState.putString("correction", correctionField.text.toString())
         outState.putString("preparation", preparationField.text.toString())
+        outState.putString("calibrationVoltage", voltageField.text.toString())
         outState.putString("current3_mA", level3.current.text.toString()); outState.putString("current4_mA", level4.current.text.toString())
         outState.putBundle("brightness3", level3.save()); outState.putBundle("brightness4", level4.save())
         outState.putBundle("truniteMed", truniteMed.save()); outState.putBundle("truniteHi", truniteHi.save())

@@ -7,8 +7,7 @@
     <string name="no_flash">No camera with an available flash was found.</string>
     <string name="camera_denied">The system denied access to the flash. Check camera privacy settings and close other camera apps.</string>
     <string name="app_name" translatable="false">Gekko UI Patched</string>
-    <string name="transmission_settings">Transmission settings</string>
-    <string name="phone_parameters">Phone parameters</string>
+    <string name="transmission_settings">Settings</string>
     <string name="help_for">Help: %1$s</string>
     <string name="understood">Got it</string>
     <string name="profile_description">Profile UI %1$d</string>
@@ -56,6 +55,12 @@
     <string name="test_instructions">Put the flashlight into programming mode, then run the test</string>
     <string name="test_unlock">Test — unlock</string>
     <string name="test_description">The test sends the unlock key. Check the flashlight indicator to confirm reception.</string>
+    <string name="voltmeter_calibration">Voltmeter calibration</string>
+    <string name="calibration_voltage">Battery voltage</string>
+    <string name="volts">V</string>
+    <string name="calibration_voltage_help">Measure the voltage with a multimeter, insert the same battery in the flashlight, and send the reading. The voltmeter calibrates itself to that reading the first time you run it after leaving the bootloader. This requires the Trunite patch with voltmeter calibration.</string>
+    <string name="write_calibration_voltage">Send calibration voltage</string>
+    <string name="error_calibration_voltage">Enter 2.560 to 4.351 V with up to three decimal places.</string>
     <string name="settings_saved_hint">Settings are saved when testing or returning</string>
     <string name="save_return">Save and return</string>
     <string name="return_profile">Return to profile</string>

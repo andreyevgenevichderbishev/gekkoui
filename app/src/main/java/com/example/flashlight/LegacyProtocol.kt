@@ -2,6 +2,13 @@ package com.example.flashlight
 
 /** Exact legacy encoding, including the 9-bit checksum when its value is 256. */
 object LegacyProtocol {
+    fun writeEepromWord(address: Int, value: Int): String {
+        require(address in 0..0xfe && value in 0..0xffff)
+        val bytes = intArrayOf(0, 4, address, 0, value and 0xff, value ushr 8)
+        val checksum = -bytes.sum() and 0xff
+        return (bytes + checksum).joinToString(" ") { "0${getinBin(it)}11" }
+    }
+
     fun getinBin(value: Int): String {
         var id = value
         val result = StringBuilder()

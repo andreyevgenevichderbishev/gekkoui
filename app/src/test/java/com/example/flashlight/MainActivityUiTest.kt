@@ -3,6 +3,7 @@ package com.example.flashlight
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AutoCompleteTextView
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Switch
@@ -20,6 +21,36 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
 class MainActivityUiTest {
+    @Test fun calibrationFollowsUnlockTestAndKeepsInvalidVoltageFromSending() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val allViews = views(root)
+        val toolbar = allViews.filterIsInstance<Toolbar>().single()
+        toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
+        val labels = allViews.filterIsInstance<TextView>()
+        val buttons = allViews.filterIsInstance<Button>()
+        val voltageLabel = labels.single { it.text.toString() == "Напряжение аккумулятора" }
+        assertTrue(labels.any { it.text.toString() == "Калибровка вольтметра" })
+        assertFalse(labels.any { it.text.toString() == "Порог термоконтроля" })
+        val unlock = buttons.single { it.text.toString() == "Тест — разблокировка" }
+        assertTrue(allViews.indexOf(unlock) < allViews.indexOf(voltageLabel))
+        buttons.single { it.contentDescription == "Пояснение: Напряжение аккумулятора" }.performClick()
+        val help = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        val helpText = help.findViewById<TextView>(android.R.id.message).text.toString()
+        assertTrue(helpText.contains("При первом запуске после выхода из загрузчика"))
+        assertFalse(helpText.contains("15"))
+        help.dismiss()
+        val voltage = root.findViewById<EditText>(voltageLabel.labelFor)
+        voltage.setText("4,9")
+        buttons.single { it.text.toString() == "Записать напряжение" }.performClick()
+        assertNotNull(voltage.error)
+        val state = android.os.Bundle()
+        controller.saveInstanceState(state)
+        assertEquals("4,9", state.getString("calibrationVoltage"))
+        controller.pause().stop().destroy()
+    }
+
     @Test fun instructionsMenuOpensBundledManualAndHelpWithoutChangingDraft() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
@@ -115,7 +146,8 @@ class MainActivityUiTest {
         val toolbar = views(root).filterIsInstance<Toolbar>().single()
         assertNotNull(toolbar.menu.getItem(0).icon)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
-        assertEquals("Настройки передачи", toolbar.title)
+        assertEquals("Настройки", toolbar.title)
+        assertNull(toolbar.subtitle)
         assertNotNull(toolbar.navigationIcon)
         val callback = ReflectionHelpers.getField<OnBackInvokedCallback?>(activity, "backCallback")
         requireNotNull(callback).onBackInvoked()
@@ -255,7 +287,7 @@ class MainActivityUiTest {
         }
         measure(1920)
         val inputs = numericInputs(root).filter { it.isShown }
-        assertEquals(3, inputs.size)
+        assertEquals(4, inputs.size)
         val heights = inputs.map { it.measuredHeight }
         assertTrue(heights.all { it > 0 })
         measure(1000)
@@ -275,9 +307,10 @@ class MainActivityUiTest {
         assertTrue("Ток и поток режимов" in texts)
         assertTrue("Опции" in texts)
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
-        assertEquals("Параметры телефона", toolbar.subtitle)
+        assertEquals("Настройки", toolbar.title)
+        assertNull(toolbar.subtitle)
         val inputs = numericInputs(root).filter { it.isShown }
-        assertEquals(3, inputs.size)
+        assertEquals(4, inputs.size)
         inputs[0].setText("9.5")
         inputs[1].setText("1")
         inputs[2].setText("2.5")
@@ -300,8 +333,8 @@ class MainActivityUiTest {
         assertNull(toolbar.subtitle)
         assertEquals("Battery check", activity.resources.getStringArray(R.array.slot1)[4])
         toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
-        assertEquals("Transmission settings", toolbar.title)
-        assertEquals("Phone parameters", toolbar.subtitle)
+        assertEquals("Settings", toolbar.title)
+        assertNull(toolbar.subtitle)
         controller.pause().stop().destroy()
     }
 
