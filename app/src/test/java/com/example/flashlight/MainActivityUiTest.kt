@@ -3,7 +3,9 @@ package com.example.flashlight
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AutoCompleteTextView
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toolbar
 import android.window.OnBackInvokedCallback
@@ -117,7 +119,7 @@ class MainActivityUiTest {
         assertNotNull(toolbar.navigationIcon)
         val callback = ReflectionHelpers.getField<OnBackInvokedCallback?>(activity, "backCallback")
         requireNotNull(callback).onBackInvoked()
-        assertEquals("Gekko UI", toolbar.title)
+        assertEquals("Gekko UI Patched", toolbar.title)
         assertFalse(activity.isFinishing)
         assertNull(toolbar.navigationIcon)
         assertNull(ReflectionHelpers.getField<OnBackInvokedCallback?>(activity, "backCallback"))
@@ -161,6 +163,85 @@ class MainActivityUiTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun truniteChangesVisibleOptionsAndKeepsIndependentProfileDrafts() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val all = views(root)
+        fun tagged(tag: String) = all.single { it.tag == tag }
+        fun tab(profile: Int) = all.filterIsInstance<TextView>().single { it.text.toString() == "UI $profile" }
+        val check = tagged("trunite_ui") as CheckBox
+        val startup = tagged("trunite_startup") as AutoCompleteTextView
+        val second = tagged("button_slot_1") as AutoCompleteTextView
+        val legacyMain = tagged("main_current") as EditText
+        val turbo5a = tagged("trunite_turbo_5a") as Switch
+        val moonlight3ma = tagged("trunite_moonlight_3ma") as Switch
+        assertFalse(check.isChecked)
+        assertTrue(legacyMain.isShown)
+        assertEquals("Max", second.adapter.getItem(2))
+        assertEquals("Вольтметр", second.adapter.getItem(15))
+        assertEquals(16, second.adapter.count)
+        assertTrue(tagged("discrete_adjustment").isShown)
+        assertFalse(turbo5a.isShown)
+        assertFalse(moonlight3ma.isShown)
+        legacyMain.setText("77")
+
+        check.performClick()
+        assertFalse(tagged("button_slot_0").isShown)
+        assertFalse(legacyMain.isShown)
+        val actions = (0 until second.adapter.count).map { second.adapter.getItem(it).toString() }
+        assertFalse(actions.any { it in setOf("Max", "Доп. режим", "Дискрет/рампинг") })
+        assertFalse(tagged("discrete_adjustment").isShown)
+        assertTrue(turbo5a.isShown)
+        assertTrue(moonlight3ma.isShown)
+        turbo5a.performClick()
+        moonlight3ma.performClick()
+        val voltmeter = actions.indexOf("Вольтметр")
+        assertTrue(voltmeter >= 0)
+        second.onItemClickListener.onItemClick(null, null, voltmeter, voltmeter.toLong())
+        assertEquals(13, actions.size)
+        assertFalse(actions.any { it.startsWith("Переключить уровень") })
+        startup.onItemClickListener.onItemClick(null, null, 2, 2L)
+        assertTrue(tagged("trunite_med_current").isShown)
+        assertTrue(tagged("trunite_hi_current").isShown)
+        (tagged("trunite_med_current") as EditText).setText(LevelCurrent.milliamps(87).toString())
+        (tagged("trunite_hi_current") as EditText).setText(LevelCurrent.milliamps(112).toString())
+        assertTrue(all.filterIsInstance<TextView>().single { it.text.contains("LUT 63") }.isShown)
+
+        tab(1).performClick()
+        assertFalse(check.isChecked)
+        check.performClick()
+        assertFalse(turbo5a.isChecked)
+        assertFalse(moonlight3ma.isChecked)
+        startup.onItemClickListener.onItemClick(null, null, 1, 1L)
+        tab(0).performClick()
+        assertTrue(check.isChecked)
+        assertEquals("Hi", startup.text.toString())
+        assertEquals("Вольтметр", second.text.toString())
+        assertTrue(turbo5a.isChecked)
+        assertTrue(moonlight3ma.isChecked)
+
+        val state = android.os.Bundle()
+        controller.saveInstanceState(state)
+        val ui0 = ProfileConfig.restore(0, state.getIntArray("draft0"))
+        val ui1 = ProfileConfig.restore(1, state.getIntArray("draft1"))
+        assertEquals(15, ui0.buttonActions[1])
+        assertEquals(0, ui0.buttonActions[2])
+        assertEquals(0, ui0.buttonActions[3])
+        assertTrue(ui0.truniteTurbo5a)
+        assertTrue(ui0.truniteMoonlight3ma)
+        assertEquals(TruniteStartup.HI, ui0.truniteStartup)
+        assertEquals(87, ui0.truniteMed)
+        assertEquals(112, ui0.truniteHi)
+        assertEquals(TruniteStartup.MED, ui1.truniteStartup)
+        assertEquals(63, ui0.startupLevel)
+        check.performClick()
+        assertTrue(tagged("button_slot_0").isShown)
+        assertEquals(16, second.adapter.count)
+        assertEquals("77", legacyMain.text.toString())
+        controller.pause().stop().destroy()
+    }
+
     @Test fun smallerKeyboardViewportDoesNotCompressFields() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
@@ -201,7 +282,7 @@ class MainActivityUiTest {
         inputs[1].setText("1")
         inputs[2].setText("2.5")
         views(root).single { it.contentDescription?.toString() == "Вернуться к профилю" }.performClick()
-        assertEquals("Gekko UI", toolbar.title)
+        assertEquals("Gekko UI Patched", toolbar.title)
         assertNull(toolbar.subtitle)
         assertFalse(activity.isFinishing)
         val prefs = activity.getSharedPreferences("UIs", android.content.Context.MODE_PRIVATE)

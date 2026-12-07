@@ -47,9 +47,9 @@ foreach ($tool in $zipalign, $apksigner, $aapt) {
 }
 $badging = & $aapt dump badging $unsignedPath
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the APK manifest.' }
-$expected = "^package: name='com\.example\.flashlight\.absolute' versionCode='$VersionCode' "
+$expected = "^package: name='com\.example\.flashlight\.absolute\.patched' versionCode='$VersionCode' "
 if (-not ($badging -match $expected) -or ($badging -contains 'application-debuggable')) {
-    throw "Expected a release APK for com.example.flashlight.absolute with versionCode $VersionCode."
+    throw "Expected a release APK for com.example.flashlight.absolute.patched with versionCode $VersionCode."
 }
 $minSdk = [regex]::Match(($badging -join "`n"), "(?m)^sdkVersion:'(\d+)'$")
 if (-not $minSdk.Success) { throw 'Could not read the minimum Android API level.' }

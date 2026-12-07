@@ -6,11 +6,11 @@ android {
     namespace = "com.example.flashlight"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.example.flashlight.absolute"
+        applicationId = "com.example.flashlight.absolute.patched"
         minSdk = 24
         targetSdk = 36
-        versionCode = 25
-        versionName = "2.0"
+        versionCode = 28
+        versionName = "2.0-patched"
     }
     androidResources {
         localeFilters.addAll(listOf("en", "ru"))

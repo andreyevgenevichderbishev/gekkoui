@@ -16,8 +16,19 @@ object LegacyProtocol {
     fun getConfigBin(profile: ProfileConfig): String {
         val config = profile.toLegacyValues()
         var checkSum = 4
-        var j = 1
-        var k = 0
+        var flags = 0x10 // Keep the interface unlocked after writing a profile.
+        for (i in 10..13) flags = flags or (config[i] shl (i - 10))
+        if (profile.truniteEnabled) {
+            require(profile.hasValidTruniteLevels)
+            flags = (flags and 0x04.inv()) or 0x20 or (profile.truniteStartup.flagValue shl 6)
+            // Trunite uses the 2C byte for Turbo and Moonlight flags.
+            val turboBit = if (profile.truniteTurbo5a) 1 else 0
+            val moonlightBit = if (profile.truniteMoonlight3ma) 0 else 2
+            config[1] = turboBit or moonlightBit
+            for (i in 2..9) if (config[i] in TRUNITE_HIDDEN_ACTIONS) config[i] = 0
+            config[14] = profile.truniteHi
+            config[15] = profile.truniteMed
+        }
         val result = StringBuilder("0 0000 0000 110 0010 0000 110 ")
         when (config[0]) {
             0 -> result.append("0000 0000 110 0000 0000 110")
@@ -29,17 +40,12 @@ object LegacyProtocol {
             result.append(getinBin(config[i])).append(" 110 ")
             checkSum += config[i]
         }
-        for (i in 10..13) {
-            result.append(config[i])
-            k += config[i] * j
-            j *= 2
-        }
-        result.append("1000 110 ")
+        result.append(getinBin(flags)).append(" 110 ")
         for (i in 14..15) {
             result.append(getinBin(config[i])).append(" 110 ")
             checkSum += config[i]
         }
-        checkSum += k + 16
+        checkSum += flags
         checkSum = 256 - checkSum % 256
         return result.append(getinBin(checkSum)).toString()
     }

@@ -64,4 +64,34 @@ class AppRepositoryTest {
         assertEquals(10_000_000L, repo.settings().offNanos)
         assertEquals(9_000_000L, repo.settings().onNanos)
     }
+
+    @Test fun truniteSettingsRoundTripPerProfileWithLegacyLevelsIntact() {
+        val repo = AppRepository(prefs)
+        val alternate = ProfileConfig.default(2).copy(startupLevel = 90, additionalLevel = 104,
+            buttonActions = listOf(2, 0, 15, 0, 4, 6, 10, 14, 11),
+            truniteEnabled = true, truniteStartup = TruniteStartup.HI, truniteMed = 82, truniteHi = 111,
+            truniteTurbo5a = true, truniteMoonlight3ma = true)
+        repo.saveProfile(alternate)
+        assertEquals(alternate, repo.profile(2))
+        assertEquals(ProfileConfig.default(1), repo.profile(1))
+        val disabled = alternate.copy(truniteEnabled = false)
+        repo.saveProfile(disabled)
+        assertEquals(disabled, repo.profile(2))
+        val oldFormat = alternate.toStoredValues().copyOf(20)
+        assertEquals(alternate.copy(truniteTurbo5a = false, truniteMoonlight3ma = false),
+            ProfileConfig.restore(2, oldFormat))
+    }
+
+    @Test fun savedToggleActionsBecomeUnassignedWithoutResettingTheProfile() {
+        val expected = ProfileConfig.default(2).copy(
+            buttonActions = listOf(2, 0, 15, 0, 4, 6, 10, 14, 11),
+            truniteEnabled = true, truniteStartup = TruniteStartup.HI, truniteMed = 82, truniteHi = 111,
+            truniteTurbo5a = true, truniteMoonlight3ma = true,
+        )
+        val previous = expected.toStoredValues().apply { this[2] = 16; this[4] = 17 }
+        prefs.edit().putString("UI2", previous.joinToString(",")).apply()
+
+        assertEquals(expected, AppRepository(prefs).profile(2))
+        assertEquals(expected, ProfileConfig.restore(2, previous))
+    }
 }

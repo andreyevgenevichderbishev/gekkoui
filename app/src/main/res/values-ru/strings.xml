@@ -2,11 +2,10 @@
     <string name="instructions">Инструкции</string>
     <string name="gekko_manual">Инструкция Gekko</string>
     <string name="app_help">Помощь</string>
-    <string name="return_to_app">Вернуться в Gekko UI</string>
+    <string name="return_to_app">Вернуться в Gekko UI Patched</string>
     <string name="transmission_busy">Предыдущая передача ещё останавливается. Повторите через несколько секунд.</string>
     <string name="no_flash">Не найдена камера с доступной вспышкой.</string>
     <string name="camera_denied">Система запретила доступ к вспышке. Проверьте настройки конфиденциальности камеры и закройте другие приложения камеры.</string>
-    <string name="app_name">Gekko UI</string>
     <string name="transmission_settings">Настройки передачи</string>
     <string name="phone_parameters">Параметры телефона</string>
     <string name="help_for">Пояснение: %1$s</string>
@@ -24,6 +23,20 @@
     <string name="flag_backlight">Подсветка</string>
     <string name="flag_discrete">Дискретные уровни</string>
     <string name="flag_memory">Память режима</string>
+    <string name="trunite_ui">Trunite UI</string>
+    <string name="trunite_turbo_5a">Турбо 5 А</string>
+    <string name="trunite_moonlight_3ma">Мунлайт 3 мА</string>
+    <string name="trunite_fixed_turbo">2C · Турбо</string>
+    <string name="trunite_low_fixed">Low · LUT 63 (≈77 мА)</string>
+    <string name="trunite_med">Med</string>
+    <string name="trunite_hi">Hi</string>
+    <string name="trunite_startup">Стартовый режим без памяти</string>
+    <string name="trunite_level_error">Выбери Med выше Low, а Hi выше Med и ниже Турбо.</string>
+    <string-array name="trunite_startup_levels">
+        <item>Low</item>
+        <item>Med</item>
+        <item>Hi</item>
+    </string-array>
     <string name="ready">Готово к передаче</string>
     <string name="unlock">Разблокировать</string>
     <string name="write">Записать</string>
@@ -74,6 +87,7 @@
         <item>UI1</item>
         <item>UI2</item>
         <item>UI3</item>
+        <item>Вольтметр</item>
     </string-array>
     <string name="brightness_presets">Стандартные уровни</string>
     <string name="brightness_preset_title">%1$s · Gekko %2$s</string>

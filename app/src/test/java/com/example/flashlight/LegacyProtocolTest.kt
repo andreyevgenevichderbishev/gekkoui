@@ -25,11 +25,45 @@ class LegacyProtocolTest {
         repeat(10000) {
             val config = IntArray(16)
             config[0] = it % 4
-            for (i in 1..9) config[i] = random.nextInt(15)
+            for (i in 1..9) config[i] = random.nextInt(16)
             for (i in 10..13) config[i] = random.nextInt(2)
             config[14] = 1 + random.nextInt(120)
             config[15] = 1 + random.nextInt(120)
             compare(config)
+        }
+    }
+
+    @Test fun truniteWritesTurboMoonlightAndVoltmeterToEachProfile() {
+        for ((index, address) in listOf(0, 0x30, 0x20, 0x10).withIndex()) {
+            for (startup in TruniteStartup.entries) {
+                val profile = ProfileConfig.default(index).copy(
+                    buttonActions = listOf(3, 1, 2, 9, 15, 0, 5, 0, 15),
+                    beaconEnabled = true,
+                    backlightEnabled = false,
+                    discreteAdjustment = true,
+                    memoryEnabled = false,
+                    truniteEnabled = true,
+                    truniteStartup = startup,
+                    truniteMed = 87,
+                    truniteHi = 112,
+                )
+                for (slot in 0..3) {
+                    val configured = profile.copy(truniteTurbo5a = slot and 1 != 0, truniteMoonlight3ma = slot and 2 == 0)
+                    val frames = LegacyProtocol.getConfigBin(configured).filterNot(Char::isWhitespace).chunked(11)
+                    val data = frames.dropLast(1).map { it.substring(1, 9).reversed().toInt(2) }
+                    val check = frames.last().drop(1).reversed().toInt(2)
+                    val flags = 0x31 or (startup.flagValue shl 6)
+                    assertEquals(listOf(0, 4, address, 0, slot, 0, 0, 0, 15, 0, 5, 0, 15, flags, 112, 87), data)
+                    assertEquals(0, (data.sum() + check) and 0xFF)
+                }
+                assertEquals(
+                    LegacyProtocol.getConfigBin(profile.copy(truniteEnabled = false)),
+                    LegacyProtocol.getConfigBin(profile.copy(
+                        truniteEnabled = false, truniteStartup = TruniteStartup.LOW,
+                        truniteTurbo5a = true, truniteMoonlight3ma = true,
+                    )),
+                )
+            }
         }
     }
 

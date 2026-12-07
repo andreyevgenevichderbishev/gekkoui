@@ -14,7 +14,7 @@ class AppRepository(private val preferences: SharedPreferences) {
     fun profile(index: Int): ProfileConfig = ProfileConfig.decode(index, preferences.all["UI$index"])
 
     fun saveProfile(profile: ProfileConfig) {
-        val encoded = profile.toLegacyValues().joinToString(",", postfix = ",")
+        val encoded = profile.toStoredValues().joinToString(",", postfix = ",")
         preferences.edit().putString("UI${profile.index}", encoded).apply()
     }
 

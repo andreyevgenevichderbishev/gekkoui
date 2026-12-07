@@ -1,8 +1,6 @@
-# Выпуск и подпись Gekko UI
+# Выпуск и подпись Gekko UI Patched
 
-Идентификатор приложения — `com.example.flashlight.absolute`. Перед публикацией
-обновления увеличьте `versionCode` в `app/build.gradle.kts` и используйте прежний
-постоянный ключ приложения.
+Идентификатор приложения — `com.example.flashlight.absolute.patched`. Перед выпуском обновления увеличьте `versionCode` в `app/build.gradle.kts` и используйте ключ предыдущего выпуска Patched.
 
 ## Сборка и упаковка
 
@@ -12,7 +10,7 @@
 ```powershell
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17"
 $tools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0"
-$code = 25
+$code = 28
 
 .\gradlew.bat :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
 if ($LASTEXITCODE -ne 0) { throw 'Release verification failed.' }
@@ -24,7 +22,7 @@ python .\tools\package-release.py `
   --build-tools $tools
 ```
 
-Для версии 2.0 и номера 25 скрипт создаст `release/v2.0-25/` с APK, исходниками,
+Для версии `2.0-patched` и номера 28 скрипт создаст `release/v2.0-patched-28/` с APK, исходниками,
 `mapping.txt` и `SHA256SUMS.txt`. Используйте сборку и упаковку подряд, чтобы
 исходники в ZIP соответствовали APK. Скрипт сверяет манифест, выравнивание,
 отсутствие подписи, содержимое встроенных материалов и идентификатор R8. При
@@ -41,18 +39,18 @@ python .\tools\package-release.py `
 ## Подпись APK
 
 Запустите в интерактивном PowerShell из корня проекта. Команды ниже используют
-готовый комплект сборки 25 и постоянный ключ предыдущего выпуска.
+готовый комплект сборки 28 и ключ `gekko`.
 
 ```powershell
-$code = 25
-$dir = ".\release\v2.0-$code"
+$code = 28
+$dir = ".\release\v2.0-patched-$code"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\sign-release.ps1 `
   -JavaHome "$env:USERPROFILE\.jdks\jdk-17" `
   -BuildTools "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0" `
   -Keystore "$env:USERPROFILE\GekkoSigning\gekko-release.p12" -Alias gekko `
   -VersionCode $code `
-  -UnsignedApk "$dir\Gekko-UI-2.0-$code-unsigned.apk" `
-  -OutputApk "$dir\Gekko-UI-2.0-$code.apk"
+  -UnsignedApk "$dir\Gekko-UI-2.0-patched-$code-unsigned.apk" `
+  -OutputApk "$dir\Gekko-UI-2.0-patched-$code.apk"
 ```
 
 Пароль запросит apksigner. Скрипт сверит номер сборки перед подписью, проверит

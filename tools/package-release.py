@@ -14,13 +14,13 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APPLICATION_ID = "com.example.flashlight.absolute"
+APPLICATION_ID = "com.example.flashlight.absolute.patched"
 ROOT_FILES = (
     ".gitignore", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
     "gradlew", "gradlew.bat", "LICENSE", "README.md", "RELEASE.md",
     "MODEL-CATALOG.md", "app/build.gradle.kts",
 )
-SOURCE_DIRS = ("app/src", "gradle", "artwork", "tools", "docs")
+SOURCE_DIRS = ("app/src", "gradle", "artwork", "tools", "docs", "patches")
 EXCLUDED_DIRS = {"build", ".gradle", ".kotlin", ".idea", "__pycache__"}
 SECRET_SUFFIXES = {".jks", ".keystore", ".p12", ".pfx", ".key", ".pem"}
 SECRET_NAMES = {"local.properties", "keystore.properties", "signing.properties"}

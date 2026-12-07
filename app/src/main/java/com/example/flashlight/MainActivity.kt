@@ -52,6 +52,15 @@ class MainActivity : Activity() {
     private lateinit var preparationField: EditText
     private lateinit var level3: BrightnessFields
     private lateinit var level4: BrightnessFields
+    private lateinit var truniteMed: BrightnessFields
+    private lateinit var truniteHi: BrightnessFields
+    private lateinit var regularLevels: LinearLayout
+    private lateinit var truniteLevels: LinearLayout
+    private lateinit var truniteEnabled: CheckBox
+    private lateinit var startupMode: AutoCompleteTextView
+    private lateinit var doubleClickSlot: LinearLayout
+    private lateinit var fixedTurbo: TextView
+    private var truniteStartup = TruniteStartup.LOW
     private val catalog by lazy {
         FlashlightCatalog.fromJson(assets.open("flashlight-models.json").bufferedReader().use { it.readText() })
     }
@@ -60,10 +69,16 @@ class MainActivity : Activity() {
     private val tabs = mutableListOf<TextView>()
     private val modeFields = mutableListOf<AutoCompleteTextView>()
     private val modeValues = IntArray(9)
+    private val actionLabels by lazy { resources.getStringArray(R.array.slot1).toList() }
+    private val regularActions = (0..VOLTMETER_ACTION).toList()
+    private val truniteActions = regularActions.filterNot { it in TRUNITE_HIDDEN_ACTIONS }
+    private val startupLabels by lazy { resources.getStringArray(R.array.trunite_startup_levels).toList() }
     private lateinit var beacon: Switch
     private lateinit var backlight: Switch
     private lateinit var discrete: Switch
     private lateinit var memory: Switch
+    private lateinit var turbo5a: Switch
+    private lateinit var moonlight3ma: Switch
     private val drafts = arrayOfNulls<ProfileConfig>(4)
     private var backCallback: OnBackInvokedCallback? = null
     private val repository by lazy { AppRepository(getSharedPreferences("UIs", Context.MODE_PRIVATE)) }
@@ -87,7 +102,7 @@ class MainActivity : Activity() {
             isFocusableInTouchMode = true
         }
         toolbar = Toolbar(this).apply {
-            title = "Gekko UI"
+            title = getString(R.string.app_name)
             setTitleTextColor(color(R.color.ui_text))
             setSubtitleTextColor(color(R.color.ui_muted))
             setBackgroundColor(color(R.color.ui_background))
@@ -148,6 +163,8 @@ class MainActivity : Activity() {
                 ?: state.getString("current3_mA")?.let(level3.current::setText)
             state.getBundle("brightness4")?.let(level4::restore)
                 ?: state.getString("current4_mA")?.let(level4.current::setText)
+            state.getBundle("truniteMed")?.let(truniteMed::restore)
+            state.getBundle("truniteHi")?.let(truniteHi::restore)
         }
     }
 
@@ -344,18 +361,40 @@ class MainActivity : Activity() {
         val page = column()
         val (scroller, content) = scroll(page)
         mainScroll = scroller
+        truniteEnabled = CheckBox(this).apply {
+            setText(R.string.trunite_ui)
+            tag = "trunite_ui"
+            textSize = 16f
+            minHeight = dp(48)
+        }
+        content.addView(truniteEnabled, LinearLayout.LayoutParams(-1, -2))
         val actions = card(content, getString(R.string.button_actions), getString(R.string.button_legend))
+        fixedTurbo = text(getString(R.string.trunite_fixed_turbo), 13f, true).apply {
+            setPadding(0, dp(8), 0, 0)
+        }
+        actions.addView(fixedTurbo)
         val labels = arrayOf("2C", "2C + H", "3C", "3C + H", "4C", "4C + H", "5C", "5C + H", "6C")
-        val options = resources.getStringArray(R.array.slot1).toList()
         for (i in labels.indices) {
-            modeFields += choice(actions, labels[i], options) { position -> modeValues[i] = position }
+            val slot = column().also { actions.addView(it) }
+            if (i == 0) doubleClickSlot = slot
+            modeFields += choice(slot, labels[i], actionLabels) { position ->
+                visibleActions().getOrNull(position)?.let { modeValues[i] = it }
+            }.apply { tag = "button_slot_$i" }
         }
         val levels = card(content, getString(R.string.brightness_levels))
         modelSummary = text("", 13f, true).apply { setPadding(0, dp(4), 0, dp(8)) }
         levels.addView(modelSummary)
         updateModelSummary()
-        level4 = brightnessFields(levels, getString(R.string.level_4), "main")
-        level3 = brightnessFields(levels, getString(R.string.level_3), "additional")
+        regularLevels = column().also { levels.addView(it) }
+        level4 = brightnessFields(regularLevels, getString(R.string.level_4), "main")
+        level3 = brightnessFields(regularLevels, getString(R.string.level_3), "additional")
+        truniteLevels = column().also { levels.addView(it) }
+        truniteLevels.addView(text(getString(R.string.trunite_low_fixed), 15f).apply { setPadding(0, dp(8), 0, 0) })
+        truniteMed = brightnessFields(truniteLevels, getString(R.string.trunite_med), "trunite_med")
+        truniteHi = brightnessFields(truniteLevels, getString(R.string.trunite_hi), "trunite_hi")
+        startupMode = choice(truniteLevels, getString(R.string.trunite_startup), startupLabels) { position ->
+            truniteStartup = TruniteStartup.entries[position]
+        }.apply { tag = "trunite_startup" }
         val features = card(content, getString(R.string.flashlight_behavior))
         fun addToggle(label: Int) = Switch(this).apply {
             setText(label)
@@ -365,8 +404,11 @@ class MainActivity : Activity() {
         }
         beacon = addToggle(R.string.flag_beacon)
         backlight = addToggle(R.string.flag_backlight)
-        discrete = addToggle(R.string.flag_discrete)
+        discrete = addToggle(R.string.flag_discrete).apply { tag = "discrete_adjustment" }
         memory = addToggle(R.string.flag_memory)
+        turbo5a = addToggle(R.string.trunite_turbo_5a).apply { tag = "trunite_turbo_5a" }
+        moonlight3ma = addToggle(R.string.trunite_moonlight_3ma).apply { tag = "trunite_moonlight_3ma" }
+        truniteEnabled.setOnCheckedChangeListener { _, _ -> renderProfileMode() }
         content.addView(button(getString(R.string.reset_profile), true).apply {
             tag = "reset_profile"
             setOnClickListener { confirmProfileReset() }
@@ -382,6 +424,9 @@ class MainActivity : Activity() {
             setOnClickListener {
                 transmit(this) {
                     val config = captureConfig()
+                    require(!config.truniteEnabled || config.hasValidTruniteLevels) {
+                        getString(R.string.trunite_level_error)
+                    }
                     drafts[selectedProfile] = config
                     repository.saveProfile(config)
                     LegacyProtocol.getConfigBin(config)
@@ -394,6 +439,30 @@ class MainActivity : Activity() {
         return page
     }
 
+    private fun visibleActions() = if (truniteEnabled.isChecked) truniteActions else regularActions
+
+    private fun renderProfileMode() {
+        val enabled = truniteEnabled.isChecked
+        val regularVisibility = if (enabled) View.GONE else View.VISIBLE
+        val truniteVisibility = if (enabled) View.VISIBLE else View.GONE
+        doubleClickSlot.visibility = regularVisibility
+        regularLevels.visibility = regularVisibility
+        discrete.visibility = regularVisibility
+        fixedTurbo.visibility = truniteVisibility
+        truniteLevels.visibility = truniteVisibility
+        turbo5a.visibility = truniteVisibility
+        moonlight3ma.visibility = truniteVisibility
+
+        val available = visibleActions()
+        val labels = available.map { actionLabels[it] }
+        modeFields.forEachIndexed { index, menu ->
+            menu.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, labels))
+            val action = modeValues[index].takeIf { it in available } ?: 0
+            menu.setText(actionLabels[action], false)
+        }
+        startupMode.setText(startupLabels[truniteStartup.flagValue], false)
+    }
+
     private fun buildSettingsPage(): LinearLayout {
         val page = column()
         val (_, content) = scroll(page)
@@ -402,6 +471,7 @@ class MainActivity : Activity() {
             selectedModel = catalog.models[position]
             repository.saveModelId(selectedModel.id)
             level3.changeModel(selectedModel); level4.changeModel(selectedModel)
+            truniteMed.changeModel(selectedModel); truniteHi.changeModel(selectedModel)
             updateModelSummary()
         }
         modelSelector.tag = "flashlight_model"
@@ -453,17 +523,20 @@ class MainActivity : Activity() {
     private fun showProfile(profile: Int) {
         selectedProfile = profile.coerceIn(0, 3)
         val config = drafts[selectedProfile] ?: repository.profile(selectedProfile)
-        val options = resources.getStringArray(R.array.slot1)
-        config.buttonActions.forEachIndexed { index, action ->
-            modeValues[index] = action
-            modeFields[index].setText(options[action], false)
-        }
+        config.buttonActions.forEachIndexed { index, action -> modeValues[index] = action }
         beacon.isChecked = config.beaconEnabled
         backlight.isChecked = config.backlightEnabled
         discrete.isChecked = config.discreteAdjustment
         memory.isChecked = config.memoryEnabled
         level3.showLevel(config.additionalLevel)
         level4.showLevel(config.startupLevel)
+        truniteMed.showLevel(config.truniteMed)
+        truniteHi.showLevel(config.truniteHi)
+        turbo5a.isChecked = config.truniteTurbo5a
+        moonlight3ma.isChecked = config.truniteMoonlight3ma
+        truniteStartup = config.truniteStartup
+        truniteEnabled.isChecked = config.truniteEnabled
+        renderProfileMode()
         tabs.forEachIndexed { index, tab ->
             tab.isSelected = index == selectedProfile
             tab.setTextColor(color(if (tab.isSelected) R.color.ui_accent else R.color.ui_muted))
@@ -484,6 +557,12 @@ class MainActivity : Activity() {
         memoryEnabled = memory.isChecked,
         additionalLevel = level3.level(finalizeBrightness),
         startupLevel = level4.level(finalizeBrightness),
+        truniteEnabled = truniteEnabled.isChecked,
+        truniteStartup = truniteStartup,
+        truniteMed = truniteMed.level(finalizeBrightness),
+        truniteHi = truniteHi.level(finalizeBrightness),
+        truniteTurbo5a = turbo5a.isChecked,
+        truniteMoonlight3ma = moonlight3ma.isChecked,
     )
 
     private fun loadSettings(): TransmissionSettings = repository.settings()
@@ -513,7 +592,7 @@ class MainActivity : Activity() {
         inSettings = show
         mainPage.visibility = if (show) View.GONE else View.VISIBLE
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
-        toolbar.title = if (show) getString(R.string.transmission_settings) else "Gekko UI"
+        toolbar.title = if (show) getString(R.string.transmission_settings) else getString(R.string.app_name)
         toolbar.subtitle = if (show) getString(R.string.phone_parameters) else null
         toolbar.navigationIcon = if (show) getDrawable(R.drawable.ic_back) else null
         toolbar.navigationContentDescription = getString(R.string.return_profile)
@@ -557,6 +636,8 @@ class MainActivity : Activity() {
     private fun finishBrightnessEditing() {
         level3.finishEditing()
         level4.finishEditing()
+        truniteMed.finishEditing()
+        truniteHi.finishEditing()
     }
 
     private fun hideKeyboard() {
@@ -638,12 +719,13 @@ class MainActivity : Activity() {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         drafts[selectedProfile] = captureConfig(false)
-        for (i in 0..3) drafts[i]?.let { outState.putIntArray("draft$i", it.toLegacyValues()) }
+        for (i in 0..3) drafts[i]?.let { outState.putIntArray("draft$i", it.toStoredValues()) }
         outState.putInt("profile", selectedProfile); outState.putBoolean("settings", inSettings)
         outState.putString("duration", durationField.text.toString()); outState.putString("correction", correctionField.text.toString())
         outState.putString("preparation", preparationField.text.toString())
         outState.putString("current3_mA", level3.current.text.toString()); outState.putString("current4_mA", level4.current.text.toString())
         outState.putBundle("brightness3", level3.save()); outState.putBundle("brightness4", level4.save())
+        outState.putBundle("truniteMed", truniteMed.save()); outState.putBundle("truniteHi", truniteHi.save())
         outState.putString("modelId", selectedModel.id)
         super.onSaveInstanceState(outState)
     }

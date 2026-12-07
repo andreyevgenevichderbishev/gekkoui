@@ -2,11 +2,11 @@
     <string name="instructions">Instructions</string>
     <string name="gekko_manual">Gekko manual</string>
     <string name="app_help">Help</string>
-    <string name="return_to_app">Return to Gekko UI</string>
+    <string name="return_to_app">Return to Gekko UI Patched</string>
     <string name="transmission_busy">The previous transmission is still stopping. Try again shortly.</string>
     <string name="no_flash">No camera with an available flash was found.</string>
     <string name="camera_denied">The system denied access to the flash. Check camera privacy settings and close other camera apps.</string>
-    <string name="app_name">Gekko UI</string>
+    <string name="app_name" translatable="false">Gekko UI Patched</string>
     <string name="transmission_settings">Transmission settings</string>
     <string name="phone_parameters">Phone parameters</string>
     <string name="help_for">Help: %1$s</string>
@@ -24,6 +24,20 @@
     <string name="flag_backlight">Indicator light</string>
     <string name="flag_discrete">Stepped levels</string>
     <string name="flag_memory">Mode memory</string>
+    <string name="trunite_ui">Trunite UI</string>
+    <string name="trunite_turbo_5a">5 A turbo</string>
+    <string name="trunite_moonlight_3ma">3 mA moonlight</string>
+    <string name="trunite_fixed_turbo">2C · Turbo</string>
+    <string name="trunite_low_fixed">Low · LUT 63 (≈77 mA)</string>
+    <string name="trunite_med">Med</string>
+    <string name="trunite_hi">Hi</string>
+    <string name="trunite_startup">Startup mode without memory</string>
+    <string name="trunite_level_error">Choose Med above Low, and Hi above Med and below Turbo.</string>
+    <string-array name="trunite_startup_levels">
+        <item>Low</item>
+        <item>Med</item>
+        <item>Hi</item>
+    </string-array>
     <string name="ready">Ready to transmit</string>
     <string name="unlock">Unlock</string>
     <string name="write">Write</string>
@@ -75,6 +89,7 @@
         <item>UI1</item>
         <item>UI2</item>
         <item>UI3</item>
+        <item>Voltmeter</item>
     </string-array>
     <string name="brightness_presets">Stock levels</string>
     <string name="brightness_preset_title">%1$s · Gekko %2$s</string>
