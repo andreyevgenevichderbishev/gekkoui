@@ -114,6 +114,16 @@
     <string name="model_brightness_summary">%1$s — up to %2$d lm at 3 A</string>
     <string name="flux_error">Enter a whole number from 1 to %1$d lm</string>
     <string name="reset_profile">Reset to defaults</string>
+    <string name="profile_export_import">Export and import</string>
+    <string name="export_profiles_eep">Save UI (.eep)</string>
+    <string name="import_profiles_eep">Load UI (.eep)</string>
+    <string name="export_profile_invalid">UI %1$d: choose Med above Low and Hi above Med but below Turbo.</string>
+    <string name="export_picker_unavailable">The system file picker is unavailable.</string>
+    <string name="export_profiles_saved">UI0–UI3 profiles saved.</string>
+    <string name="export_profiles_error">Could not save the .eep file.</string>
+    <string name="import_profiles_loaded">Loaded profiles %1$s.</string>
+    <string name="import_profiles_error">Could not read the .eep file.</string>
+    <string name="import_profiles_invalid">Choose a valid .eep file with complete settings for at least one UI.</string>
     <string name="reset_profile_title">Reset UI %1$d?</string>
     <string name="reset_profile_message">Reset this UI to its factory state?</string>
     <string name="reset_profile_confirm">Reset</string>

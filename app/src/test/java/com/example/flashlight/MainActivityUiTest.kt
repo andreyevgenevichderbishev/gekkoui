@@ -21,6 +21,73 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
 class MainActivityUiTest {
+    @Test fun eepromExportIncludesUnsavedEditsFromMultipleUiTabs() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val main = root.findViewWithTag<EditText>("main_current")
+        main.setText("77")
+        views(root).filterIsInstance<TextView>().single { it.text.toString() == "UI 2" }.performClick()
+        main.setText("235")
+        val save = root.findViewWithTag<Button>("export_profiles_eep")
+        assertFalse(save.isShown)
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
+        toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
+        assertTrue(save.isShown)
+        save.performClick()
+        val shadow = org.robolectric.Shadows.shadowOf(activity)
+        val request = shadow.nextStartedActivityForResult
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, request.intent.action)
+        assertEquals("gekko-ui-profiles.eep", request.intent.getStringExtra(android.content.Intent.EXTRA_TITLE))
+        val output = java.io.File.createTempFile("profiles", ".eep", activity.cacheDir)
+        shadow.receiveResult(request.intent, android.app.Activity.RESULT_OK,
+            android.content.Intent().setData(android.net.Uri.fromFile(output)))
+        val records = output.readLines()
+        assertEquals(listOf(":0C000000", ":0C001000", ":0C002000", ":0C003000"),
+            records.take(4).map { it.take(9) })
+        assertEquals("3F", records[0].dropLast(2).takeLast(2))
+        assertEquals("52", records[2].dropLast(2).takeLast(2))
+        assertEquals(":00000001FF", records.last())
+        assertEquals("Сохранить UI (.eep)", save.text)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun eepromImportUpdatesSelectedProfileAndPersistsIt() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val prefs = activity.getSharedPreferences("UIs", android.content.Context.MODE_PRIVATE)
+        val repository = AppRepository(prefs)
+        val untouched = repository.profile(2)
+        val profiles = (0..3).map(ProfileConfig::default).toMutableList()
+        profiles[0] = profiles[0].copy(
+            truniteEnabled = true, truniteStartup = TruniteStartup.HI,
+            truniteMed = 82, truniteHi = 101, truniteTurbo5a = true,
+            truniteMoonlight3ma = true,
+        )
+        val contents = EepromProfileExport.encode(profiles)
+        val source = java.io.File.createTempFile("profiles", ".eep", activity.cacheDir)
+        source.writeText(contents.lineSequence().first() + "\n:00000001FF\n")
+        val load = root.findViewWithTag<Button>("import_profiles_eep")
+        assertEquals("Загрузить UI (.eep)", load.text)
+        assertFalse(load.isShown)
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
+        toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
+        assertTrue(load.isShown)
+        load.performClick()
+        val shadow = org.robolectric.Shadows.shadowOf(activity)
+        val request = shadow.nextStartedActivityForResult
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, request.intent.action)
+        shadow.receiveResult(request.intent, android.app.Activity.RESULT_OK,
+            android.content.Intent().setData(android.net.Uri.fromFile(source)))
+        assertTrue(root.findViewWithTag<CheckBox>("trunite_ui").isChecked)
+        assertTrue(root.findViewWithTag<Switch>("trunite_turbo_5a").isChecked)
+        assertEquals("Hi", root.findViewWithTag<AutoCompleteTextView>("trunite_startup").text.toString())
+        assertEquals(profiles[0], repository.profile(0))
+        assertEquals(untouched, repository.profile(2))
+        controller.pause().stop().destroy()
+    }
+
     @Test fun calibrationFollowsUnlockTestAndKeepsInvalidVoltageFromSending() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
@@ -34,7 +101,11 @@ class MainActivityUiTest {
         assertTrue(labels.any { it.text.toString() == "Калибровка вольтметра" })
         assertFalse(labels.any { it.text.toString() == "Порог термоконтроля" })
         val unlock = buttons.single { it.text.toString() == "Тест — разблокировка" }
-        assertTrue(allViews.indexOf(unlock) < allViews.indexOf(voltageLabel))
+        val exportImport = labels.single { it.text.toString() == "Экспорт-импорт" }
+        assertTrue(allViews.indexOf(unlock) < allViews.indexOf(exportImport))
+        assertTrue(allViews.indexOf(exportImport) < allViews.indexOf(voltageLabel))
+        assertSame(exportImport.parent, root.findViewWithTag<Button>("export_profiles_eep").parent)
+        assertSame(exportImport.parent, root.findViewWithTag<Button>("import_profiles_eep").parent)
         buttons.single { it.contentDescription == "Пояснение: Напряжение аккумулятора" }.performClick()
         val help = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
         val helpText = help.findViewById<TextView>(android.R.id.message).text.toString()
