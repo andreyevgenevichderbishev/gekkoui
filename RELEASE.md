@@ -12,7 +12,7 @@
 ```powershell
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17"
 $tools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\35.0.0"
-$code = 25
+$code = 26
 
 .\gradlew.bat :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
 if ($LASTEXITCODE -ne 0) { throw 'Release verification failed.' }
@@ -24,7 +24,7 @@ python .\tools\package-release.py `
   --build-tools $tools
 ```
 
-Для версии 2.0 и номера 25 скрипт создаст `release/v2.0-25/` с APK, исходниками,
+Для версии 2.0 и номера 26 скрипт создаст `release/v2.0-26/` с APK, исходниками,
 `mapping.txt` и `SHA256SUMS.txt`. Используйте сборку и упаковку подряд, чтобы
 исходники в ZIP соответствовали APK. Скрипт сверяет манифест, выравнивание,
 отсутствие подписи, содержимое встроенных материалов и идентификатор R8. При
@@ -41,10 +41,10 @@ python .\tools\package-release.py `
 ## Подпись APK
 
 Запустите в интерактивном PowerShell из корня проекта. Команды ниже используют
-готовый комплект сборки 25 и постоянный ключ предыдущего выпуска.
+готовый комплект сборки 26 и постоянный ключ предыдущего выпуска.
 
 ```powershell
-$code = 25
+$code = 26
 $dir = ".\release\v2.0-$code"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\sign-release.ps1 `
   -JavaHome "$env:USERPROFILE\.jdks\jdk-17" `

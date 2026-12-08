@@ -3,6 +3,7 @@ package com.example.flashlight
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -10,6 +11,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraAccessException
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -25,7 +27,11 @@ import android.view.inputmethod.InputMethodManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.widget.*
+import java.io.IOException
 import java.math.BigDecimal
+
+private const val EXPORT_PROFILES = 310
+private const val IMPORT_PROFILES = 311
 
 class MainActivity : Activity() {
     override fun attachBaseContext(newBase: Context) {
@@ -36,6 +42,7 @@ class MainActivity : Activity() {
     private var pendingResult: TransmissionSession.Result? = null
     private var inSettings = false
     private var started = false
+    private var pendingProfileExport: String? = null
     private var selectedProfile = 0
     private lateinit var toolbar: Toolbar
     private lateinit var gear: MenuItem
@@ -134,6 +141,7 @@ class MainActivity : Activity() {
         }
         window.fitContent(root, onKeyboardVisibility)
         for (i in 0..3) drafts[i] = savedInstanceState?.getIntArray("draft$i")?.let { ProfileConfig.restore(i, it) }
+        pendingProfileExport = savedInstanceState?.getString("pendingProfileExport")
         selectedProfile = (savedInstanceState?.getInt("profile", 0) ?: 0).coerceIn(0, 3)
         showProfile(selectedProfile)
         loadSettingsFields()
@@ -420,6 +428,15 @@ class MainActivity : Activity() {
         }
         test.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
         test.addView(text(getString(R.string.test_description), 13f, true).apply { setPadding(0, dp(12), 0, 0) })
+        val profileFiles = card(content, getString(R.string.profile_export_import))
+        profileFiles.addView(button(getString(R.string.export_profiles_eep), true).apply {
+            tag = "export_profiles_eep"
+            setOnClickListener { exportProfiles() }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        profileFiles.addView(button(getString(R.string.import_profiles_eep), true).apply {
+            tag = "import_profiles_eep"
+            setOnClickListener { openProfileImport() }
+        }, LinearLayout.LayoutParams(-1, -2))
         val dock = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)); setBackgroundColor(color(R.color.ui_surface)) }
         settingsStatus = text(getString(R.string.settings_saved_hint), 12f, true).apply { setPadding(0, 0, 0, dp(8)) }
         dock.addView(settingsStatus)
@@ -485,6 +502,101 @@ class MainActivity : Activity() {
         additionalLevel = level3.level(finalizeBrightness),
         startupLevel = level4.level(finalizeBrightness),
     )
+
+    @Suppress("DEPRECATION")
+    private fun exportProfiles() {
+        if (session.isRunning || pendingProfileExport != null) return
+        val contents = try {
+            val current = captureConfig()
+            EepromProfileExport.encode(drafts.indices.map { index ->
+                if (index == selectedProfile) current else drafts[index] ?: repository.profile(index)
+            })
+        } catch (error: IllegalArgumentException) {
+            toast(error.message)
+            return
+        }
+        hideKeyboard()
+        pendingProfileExport = contents
+        try {
+            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_TITLE, "gekko-ui-profiles.eep")
+            }, EXPORT_PROFILES)
+        } catch (_: ActivityNotFoundException) {
+            pendingProfileExport = null
+            toast(getString(R.string.profile_file_picker_unavailable))
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun openProfileImport() {
+        if (session.isRunning) return
+        hideKeyboard()
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }, IMPORT_PROFILES)
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.profile_file_picker_unavailable))
+        }
+    }
+
+    @Deprecated("Receives the system document picker result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == IMPORT_PROFILES) {
+            if (resultCode == RESULT_OK) data?.data?.let(::importProfiles)
+            return
+        }
+        if (requestCode != EXPORT_PROFILES) return
+        val contents = pendingProfileExport
+        pendingProfileExport = null
+        val uri = data?.data
+        if (contents == null || resultCode != RESULT_OK || uri == null) return
+        try {
+            val output = contentResolver.openOutputStream(uri, "wt")
+                ?: throw IOException("Document provider returned no output stream")
+            output.use { it.write(contents.toByteArray(Charsets.US_ASCII)) }
+            toast(getString(R.string.export_profiles_saved))
+        } catch (error: IOException) {
+            reportProfileExportFailure(error)
+        } catch (error: SecurityException) {
+            reportProfileExportFailure(error)
+        }
+    }
+
+    private fun importProfiles(uri: Uri) {
+        val profiles = try {
+            val input = contentResolver.openInputStream(uri) ?: throw IOException("Document is unavailable")
+            input.bufferedReader().use(EepromProfileImport::read)
+        } catch (error: UnsupportedEepromProfile) {
+            toast(getString(R.string.import_profile_requires_patched, error.profileIndex))
+            return
+        } catch (_: IllegalArgumentException) {
+            toast(getString(R.string.import_profiles_invalid))
+            return
+        } catch (_: IOException) {
+            toast(getString(R.string.import_profiles_error))
+            return
+        } catch (_: SecurityException) {
+            toast(getString(R.string.import_profiles_error))
+            return
+        }
+        repository.saveProfiles(profiles)
+        for (profile in profiles) drafts[profile.index] = profile
+        if (profiles.any { it.index == selectedProfile }) {
+            currentFocus?.clearFocus()
+            showProfile(selectedProfile)
+        }
+        toast(getString(R.string.import_profiles_loaded, profiles.joinToString(", ") { "UI${it.index}" }))
+    }
+
+    private fun reportProfileExportFailure(error: Exception) {
+        android.util.Log.w("GekkoUI", "Could not save profile export", error)
+        toast(getString(R.string.export_profiles_error))
+    }
 
     private fun loadSettings(): TransmissionSettings = repository.settings()
     private fun loadSettingsFields() {
@@ -645,6 +757,7 @@ class MainActivity : Activity() {
         outState.putString("current3_mA", level3.current.text.toString()); outState.putString("current4_mA", level4.current.text.toString())
         outState.putBundle("brightness3", level3.save()); outState.putBundle("brightness4", level4.save())
         outState.putString("modelId", selectedModel.id)
+        outState.putString("pendingProfileExport", pendingProfileExport)
         super.onSaveInstanceState(outState)
     }
     override fun onStart() {

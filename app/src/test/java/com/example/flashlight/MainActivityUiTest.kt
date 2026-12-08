@@ -3,6 +3,7 @@ package com.example.flashlight
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AutoCompleteTextView
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toolbar
@@ -18,6 +19,51 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
 class MainActivityUiTest {
+    @Test fun eepromFilesAreSavedAndLoadedFromTheSettingsCard() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        val main = root.findViewWithTag<EditText>("main_current")
+        main.setText("77")
+        views(root).filterIsInstance<TextView>().single { it.text.toString() == "UI 2" }.performClick()
+        main.setText("235")
+        val save = root.findViewWithTag<Button>("export_profiles_eep")
+        val load = root.findViewWithTag<Button>("import_profiles_eep")
+        assertFalse(save.isShown)
+        assertFalse(load.isShown)
+        val toolbar = views(root).filterIsInstance<Toolbar>().single()
+        toolbar.menu.performIdentifierAction(toolbar.menu.getItem(0).itemId, 0)
+        assertTrue(save.isShown)
+        assertTrue(load.isShown)
+        val all = views(root)
+        val connection = all.filterIsInstance<TextView>().single { it.text.toString() == "Проверка связи" }
+        val export = all.filterIsInstance<TextView>().single { it.text.toString() == "Экспорт-импорт" }
+        assertTrue(all.indexOf(connection) < all.indexOf(export))
+        assertSame(export.parent, save.parent)
+        assertSame(export.parent, load.parent)
+
+        val shadow = org.robolectric.Shadows.shadowOf(activity)
+        save.performClick()
+        val saveRequest = shadow.nextStartedActivityForResult.intent
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, saveRequest.action)
+        assertEquals("gekko-ui-profiles.eep", saveRequest.getStringExtra(android.content.Intent.EXTRA_TITLE))
+        val file = java.io.File.createTempFile("profiles", ".eep", activity.cacheDir)
+        val result = android.content.Intent().setData(android.net.Uri.fromFile(file))
+        shadow.receiveResult(saveRequest, android.app.Activity.RESULT_OK, result)
+        val saved = file.reader().use(EepromProfileImport::read)
+        assertEquals(listOf(0, 1, 2, 3), saved.map { it.index })
+        assertEquals(63, saved[0].startupLevel)
+        assertEquals(82, saved[2].startupLevel)
+
+        load.performClick()
+        val loadRequest = shadow.nextStartedActivityForResult.intent
+        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, loadRequest.action)
+        shadow.receiveResult(loadRequest, android.app.Activity.RESULT_OK, result)
+        val repository = AppRepository(activity.getSharedPreferences("UIs", android.content.Context.MODE_PRIVATE))
+        assertEquals(saved, (0..3).map(repository::profile))
+        controller.pause().stop().destroy()
+    }
+
     @Test fun instructionsMenuOpensBundledManualAndHelpWithoutChangingDraft() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()

@@ -13,9 +13,15 @@ class AppRepository(private val preferences: SharedPreferences) {
 
     fun profile(index: Int): ProfileConfig = ProfileConfig.decode(index, preferences.all["UI$index"])
 
-    fun saveProfile(profile: ProfileConfig) {
-        val encoded = profile.toLegacyValues().joinToString(",", postfix = ",")
-        preferences.edit().putString("UI${profile.index}", encoded).apply()
+    fun saveProfile(profile: ProfileConfig) = saveProfiles(listOf(profile))
+
+    fun saveProfiles(profiles: List<ProfileConfig>) {
+        val editor = preferences.edit()
+        for (profile in profiles) {
+            val encoded = profile.toLegacyValues().joinToString(",", postfix = ",")
+            editor.putString("UI${profile.index}", encoded)
+        }
+        editor.apply()
     }
 
     fun settings(): TransmissionSettings {

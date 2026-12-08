@@ -93,6 +93,16 @@
     <string name="model_brightness_summary">%1$s — до %2$d лм при 3 А</string>
     <string name="flux_error">Введите целое число от 1 до %1$d лм</string>
     <string name="reset_profile">Сброс к заводским</string>
+    <string name="profile_export_import">Экспорт-импорт</string>
+    <string name="export_profiles_eep">Сохранить UI (.eep)</string>
+    <string name="import_profiles_eep">Загрузить UI (.eep)</string>
+    <string name="profile_file_picker_unavailable">Системный выбор файла недоступен.</string>
+    <string name="export_profiles_saved">Профили UI0–UI3 сохранены.</string>
+    <string name="export_profiles_error">Не удалось сохранить файл .eep.</string>
+    <string name="import_profiles_loaded">Загружены профили %1$s.</string>
+    <string name="import_profiles_error">Не удалось прочитать файл .eep.</string>
+    <string name="import_profiles_invalid">Выберите корректный файл .eep с полными настройками хотя бы одного UI.</string>
+    <string name="import_profile_requires_patched">Для загрузки UI %1$d из этого файла нужен Gekko UI Patched.</string>
     <string name="reset_profile_title">Сбросить UI %1$d?</string>
     <string name="reset_profile_message">Сбросить этот UI к заводскому состоянию?</string>
     <string name="reset_profile_confirm">Сбросить</string>
