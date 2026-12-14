@@ -52,21 +52,20 @@ data class FlashlightModel(val id: String, val label: String,
             presetLumens.first() == 1 && presetLumens.last() == lumensAtMax &&
             presetLumens.zipWithNext().all { (lower, upper) -> lower < upper }))
     }
-    private val presets = presetLumens.zip(LevelCurrent.stockLevels).toMap()
-    private val calibratedCurve = if (presets.isEmpty()) curve else curve.calibrated(
-        listOf(0.0 to 0.0) + presets.map { (lumens, level) ->
-            LevelCurrent.milliamps(level).toDouble() to lumens.toDouble() / lumensAtMax
+    // The measured 1 lm anchor still represents 3 mA, even though LUT 1 now uses PA3.
+    private val calibratedCurve = if (presetLumens.isEmpty()) curve else curve.calibrated(
+        listOf(0.0 to 0.0) + presetLumens.zip(LevelCurrent.calibration).map { (lumens, anchor) ->
+            anchor.second.toDouble() to lumens.toDouble() / lumensAtMax
         }
     )
-    fun presetLevel(lumens: Int): Int? = presets[lumens]
+    fun lumens(currentMa: Double): Double = calibratedCurve.fraction(currentMa) * lumensAtMax
 
-    fun nearestLevelForLumens(lumens: Int): Int {
-        require(lumens in 1..lumensAtMax)
-        return presetLevel(lumens) ?: (LevelCurrent.MIN_LEVEL..LevelCurrent.MAX_LEVEL).minBy {
+    fun nearestLevelForLumens(lumens: Double): Int {
+        require(lumens > 0 && lumens <= lumensAtMax)
+        return (LevelCurrent.MIN_LEVEL..LevelCurrent.MAX_LEVEL).minBy {
             abs(this.lumens(LevelCurrent.milliamps(it)) - lumens)
         }
     }
-    fun lumens(currentMa: Int): Double = calibratedCurve.fraction(currentMa.toDouble()) * lumensAtMax
 
 }
 

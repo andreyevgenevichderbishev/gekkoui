@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{color-scheme:light dark;font:16px/1.45 sans-serif}body{margin:16px auto;padding:0 16px 36px;max-width:40rem}
+h1{font-size:1.5rem}h2{font-size:1.13rem;margin-top:1.6em}li{margin:8px 0}ol{padding-left:24px}
+strong{color:#13704e}table{width:100%;border-collapse:collapse;margin:.6rem 0 1.3rem;font-size:.94rem}
+th,td{padding:.5rem .32rem;border-bottom:1px solid #919b9966;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th[scope=row]{font-weight:600}thead th{background:#19885b20}tbody tr:nth-child(even){background:#8888880d}
+.nums td,.nums th{text-align:right;font-variant-numeric:tabular-nums}.nums th:first-child{text-align:left}
+.gestures th[scope=row]{width:4.1rem;white-space:nowrap}.diff{table-layout:fixed}.diff th:first-child{width:4.1rem}
+@media(max-width:360px){th,td{padding:.45rem .22rem}table{font-size:.875rem}}
+@media(prefers-color-scheme:dark){strong{color:#72e2b0}}</style></head><body><h1>Panda UI controls</h1><p>Default gestures use C for click and H for hold. For 1C + H, click once, then press and hold.</p><table class="gestures"><thead><tr><th scope="col">Gesture</th><th scope="col">Action in P0–P3</th></tr></thead><tbody>
+<tr><th scope="row">H</th><td>From off, start Moonlight. Keep holding to enter the main range and increase brightness.</td></tr>
+<tr><th scope="row">1C</th><td>Switch on in main mode or turn off</td></tr>
+<tr><th scope="row">1C + H</th><td>Dim the light. From Turbo or off, start at the top step. No effect in Moonlight.</td></tr>
+<tr><th scope="row">2C</th><td>Enter Turbo or return</td></tr>
+<tr><th scope="row">2C + H</th><td>Go back one step in a history of up to four states.</td></tr>
+<tr><th scope="row">3C</th><td>Enter extra mode or return</td></tr>
+<tr><th scope="row">5C + H</th><td>Switch to the next profile</td></tr>
+<tr><th scope="row">6C</th><td>Lock or unlock the button</td></tr>
+<tr><th scope="row">7C</th><td>Enter or leave setup mode</td></tr>
+</tbody></table><h2>Profile differences</h2><table class="gestures diff"><thead><tr><th scope="col">Gesture</th><th scope="col">P0–P2</th><th scope="col">P3</th></tr></thead><tbody>
+<tr><th scope="row">3C + H</th><td>Toggle main mode memory</td><td>Light while held</td></tr>
+<tr><th scope="row">4C</th><td>Battery check</td><td>Voltmeter</td></tr>
+<tr><th scope="row">4C + H</th><td>Voltmeter</td><td>Battery check</td></tr>
+<tr><th scope="row">5C</th><td>Button locator</td><td>Main LED beacon</td></tr>
+</tbody></table><p>The battery check flashes one to five times. The voltmeter shows whole volts in green and tenths in red. Press to exit.</p><h2>Actions</h2><p>A checked box restricts the gesture to setup mode. Seven clicks toggle setup. Six clicks always unlock. Keep an accessible off action and profile selection.</p>
+<h2>Brightness</h2><p>Tap LUT to choose an exact level. LUT 1–12 use PA3. Enter 0.187 to 3.28 mA with a decimal point or comma. The app selects the closest level. For example, 0.9 mA selects LUT 7. These levels work for Moonlight, main, additional and stepped modes. LUT 13 and above use the original scale. Current and light output are estimates. Memory saves the start level on normal power off. Disabling memory retains the last saved level. Both modes share up to eight explicit steps.</p><h2>Default LUT levels</h2><p>From off, H starts Moonlight, 1C starts the main mode and 3C starts the extra mode. The table shows the original LUT numbers before editing profiles or saving brightness in memory.</p><table class="nums"><thead><tr><th scope="col">Profile</th><th scope="col">H</th><th scope="col">1C</th><th scope="col">3C</th></tr></thead><tbody>
+<tr><th scope="row">P0</th><td>27</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P1</th><td>1</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P2</th><td>27</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P3</th><td>27</td><td>63</td><td>101</td></tr>
+</tbody></table><h2>Estimated average current on PA3</h2><table class="nums pa3"><thead><tr><th scope="col">LUT</th><th scope="col">Current, µA</th><th scope="col">Current, mA</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>187</td><td>0.187</td></tr>
+<tr><th scope="row">2</th><td>244</td><td>0.244</td></tr>
+<tr><th scope="row">3</th><td>319</td><td>0.319</td></tr>
+<tr><th scope="row">4</th><td>412</td><td>0.412</td></tr>
+<tr><th scope="row">5</th><td>525</td><td>0.525</td></tr>
+<tr><th scope="row">6</th><td>694</td><td>0.694</td></tr>
+<tr><th scope="row">7</th><td>900</td><td>0.900</td></tr>
+<tr><th scope="row">8</th><td>1162</td><td>1.162</td></tr>
+<tr><th scope="row">9</th><td>1499</td><td>1.499</td></tr>
+<tr><th scope="row">10</th><td>1949</td><td>1.949</td></tr>
+<tr><th scope="row">11</th><td>2530</td><td>2.530</td></tr>
+<tr><th scope="row">12</th><td>3280</td><td>3.280</td></tr>
+</tbody></table><h2>PA3 button light</h2><p><strong>For Panda44Gekko and Panda PA3 LED.</strong> Enable “Turn off button light on PA3” or assign “Toggle PA3 button light” to a gesture. Leave these settings off on firmware without action 27. Older firmware may reject profiles that include the new action.</p><p>The gesture toggles the setting and switches the flashlight off. Green confirms suppression, red restores normal indication. The setting persists in the active profile. Rewriting the profile applies the phone setting again.</p><p>The button goes dark on PA3 levels 1–12. Normal indication resumes at LUT 13 and remains available in standby and voltmeter mode.</p>
+</body></html>

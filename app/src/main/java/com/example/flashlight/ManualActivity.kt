@@ -1,6 +1,5 @@
 package com.example.flashlight
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
@@ -17,7 +16,6 @@ class ManualActivity : Activity() {
         super.attachBaseContext(newBase.localizedContext())
     }
 
-    @SuppressLint("SetJavaScriptEnabled") // The bundled manual uses JS for language and section selection.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
@@ -35,7 +33,6 @@ class ManualActivity : Activity() {
         root.addView(toolbar, LinearLayout.LayoutParams(-1, (64 * resources.displayMetrics.density).toInt()))
         webView = WebView(this).apply {
             setBackgroundColor(context.getColor(R.color.ui_background))
-            settings.javaScriptEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.blockNetworkLoads = true
@@ -46,8 +43,8 @@ class ManualActivity : Activity() {
         window.fitContent(root)
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             val language = resources.configuration.locales[0]?.language ?: "en"
-            val asset = if (appHelp) "gekko-app-help.html" else "gekko-manual.html"
-            webView.loadUrl("file:///android_asset/$asset?lang=$language")
+            val asset = if (appHelp) "help" else "controls"
+            webView.loadUrl("file:///android_asset/$asset-$language.html")
         }
     }
 

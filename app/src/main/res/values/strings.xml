@@ -1,27 +1,27 @@
 <resources>
     <string name="instructions">Instructions</string>
-    <string name="gekko_manual">Gekko manual</string>
+    <string name="gekko_manual">Panda UI controls</string>
     <string name="app_help">Help</string>
-    <string name="return_to_app">Return to Gekko UI</string>
+    <string name="return_to_app">Return to Gekko UI P4</string>
     <string name="transmission_busy">The previous transmission is still stopping. Try again shortly.</string>
     <string name="no_flash">No camera with an available flash was found.</string>
     <string name="camera_denied">The system denied access to the flash. Check camera privacy settings and close other camera apps.</string>
-    <string name="app_name">Gekko UI</string>
-    <string name="transmission_settings">Transmission settings</string>
-    <string name="phone_parameters">Phone parameters</string>
+    <string name="app_name">Gekko UI P4</string>
+    <string name="transmission_settings">Settings</string>
+    <string name="phone_parameters">Gekko 1.1 / Indigo 1.7 · Panda UI</string>
     <string name="help_for">Help: %1$s</string>
     <string name="understood">Got it</string>
-    <string name="profile_description">Profile UI %1$d</string>
+    <string name="profile_description">Profile P%1$d</string>
     <string name="button_actions">Button actions</string>
-    <string name="button_legend">C — click · H — hold</string>
-    <string name="brightness_levels">Mode current and light output</string>
+    <string name="button_legend">C is a click and H is a hold. Check the box to restrict an action to setup mode. Seven clicks toggle setup.</string>
+    <string name="brightness_levels">Gekko 1.1 / Indigo 1.7 · Panda UI</string>
     <string name="milliamps">mA</string>
-    <string name="current_error">Enter a whole number from %1$d to %2$d mA</string>
-    <string name="level_3">Additional</string>
-    <string name="level_4">Startup</string>
+    <string name="current_error">Enter a value from %1$s to %2$d mA</string>
+    <string name="level_3">Additional mode</string>
+    <string name="level_4">Starting brightness</string>
     <string name="flashlight_behavior">Options</string>
-    <string name="flag_beacon">Beacon</string>
-    <string name="flag_backlight">Indicator light</string>
+    <string name="flag_beacon">Locator when off</string>
+    <string name="flag_backlight">Button light when off</string>
     <string name="flag_discrete">Stepped levels</string>
     <string name="flag_memory">Mode memory</string>
     <string name="ready">Ready to transmit</string>
@@ -48,7 +48,7 @@
     <string name="check_settings">Check the settings</string>
     <string name="cancelling">Cancelling transmission…</string>
     <string name="waiting">Wait %1$s s • then transmit</string>
-    <string name="sent">Sent</string>
+    <string name="sent">Sent. Check the flashlight indicator.</string>
     <string name="cancelled">Transmission cancelled</string>
     <string name="torch_unavailable">Flash unavailable: %1$s</string>
     <string name="transmission_error">Transmission error: %1$s</string>
@@ -59,26 +59,9 @@
     <string name="error_duration">Enter a positive bit duration within the supported range</string>
     <string name="error_large_correction">The correction value is too large</string>
     <string name="key" translatable="false">000000000110000000001101110001011010100110110110101101101101011011011110110110101000101101010001011000101100110110101101100110011111</string>
-    <string-array name="slot1">
-        <item>None</item>
-        <item>Extra mode</item>
-        <item>Max</item>
-        <item>Strobe</item>
-        <item>Battery check</item>
-        <item>Main LED beacon</item>
-        <item>Tactical</item>
-        <item>Lock</item>
-        <item>Memory</item>
-        <item>Stepped / ramping</item>
-        <item>Indicator light</item>
-        <item>Indicator beacon</item>
-        <item>UI1</item>
-        <item>UI2</item>
-        <item>UI3</item>
-    </string-array>
-    <string name="brightness_presets">Stock levels</string>
+<string name="brightness_presets">Stock levels</string>
     <string name="brightness_preset_title">%1$s · Gekko %2$s</string>
-    <string name="brightness_preset_option">%1$s · %2$d lm · ≈%3$d mA</string>
+    <string name="brightness_preset_option">%1$s · ≈%2$s lm · ≈%3$s mA</string>
     <string-array name="brightness_preset_names">
         <item>Moonlight</item>
         <item>Low</item>
@@ -91,21 +74,99 @@
     <string name="lumens">lm</string>
     <string name="flashlight_model">Flashlight model</string>
     <string name="model_selection_hint">Select a model for lumen estimates. Profile currents are preserved.</string>
-    <string name="model_brightness_summary">%1$s — up to %2$d lm at 3 A</string>
-    <string name="flux_error">Enter a whole number from 1 to %1$d lm</string>
-    <string name="reset_profile">Reset to defaults</string>
+    <string name="model_brightness_summary">%1$s · LUT 1–12 for PA3. Current and lumens are estimates. The device receives a LUT index.</string>
+    <string name="flux_error">Enter a value from %1$s to %2$d lm</string>
+    <string name="reset_profile">Restore profile defaults</string>
     <string name="profile_export_import">Export and import</string>
     <string name="export_profiles_eep">Save UI (.eep)</string>
     <string name="import_profiles_eep">Load UI (.eep)</string>
     <string name="profile_file_picker_unavailable">The system file picker is unavailable.</string>
-    <string name="export_profiles_saved">UI0–UI3 profiles saved.</string>
+    <string name="export_profiles_saved">Saved profiles P0–P3.</string>
     <string name="export_profiles_error">Could not save the .eep file.</string>
     <string name="import_profiles_loaded">Loaded profiles %1$s.</string>
     <string name="import_profiles_error">Could not read the .eep file.</string>
-    <string name="import_profiles_invalid">Choose a valid .eep file with complete settings for at least one UI.</string>
-    <string name="import_profile_requires_patched">Loading UI %1$d from this file requires Gekko UI Patched.</string>
-    <string name="reset_profile_title">Reset UI %1$d?</string>
-    <string name="reset_profile_message">Reset this UI to its factory state?</string>
+    <string name="import_profiles_invalid">Choose a valid Panda UI EEPROM file with 32-byte profiles from 0x80.</string>
+<string name="reset_profile_title">Reset P%1$d?</string>
+    <string name="reset_profile_message">Restore the Panda UI defaults for this local profile?</string>
     <string name="reset_profile_confirm">Reset</string>
-    <string name="reset_profile_done">UI %1$d reset. Press Write to transmit the defaults.</string>
+    <string name="reset_profile_done">P%1$d reset on the phone.</string>
+
+    <string name="primary">Main mode</string>
+    <string name="moon">Moonlight</string>
+    <string name="allow_adjust">Adjustable brightness</string>
+    <string name="fast_ramp">Fast ramp</string>
+    <string name="pa3_dark">Turn off button light on PA3 (LUT 1–12)</string>
+    <string name="locked">Button lock</string>
+    <string name="edge">At the limit</string>
+    <string name="ladder">Brightness range</string>
+    <string name="ladder_hint">Both modes share limits. The first and last list entries set the limits.</string>
+    <string name="ladder_type">Step definition</string>
+    <string name="count">Number of steps</string>
+    <string name="point">Step %1$d</string>
+    <string name="step">LUT increment</string>
+    <string name="low">Lower limit</string>
+    <string name="high">Upper limit</string>
+    <string name="order_error">Select strictly increasing levels without duplicates.</string>
+    <string name="range_error">Upper limit must be at least the lower limit.</string>
+    <string name="click_timeout">Gesture timeout</string>
+    <string name="feature_hint">Default Turbo is 3 A. The 5 A setting applies only to Turbo.</string>
+    <string name="hidden_action">%1$s only in setup</string>
+    <string name="copy_profile">Copy to another profile</string>
+    <string name="copy_to">Replace local profile settings</string>
+    <string name="copied">Saved locally to P%1$d.</string>
+    <string name="banks">Profiles P0–P3</string>
+    <string name="bank_hint">Tabs select a profile to edit. The active profile is included when writing P0 or all profiles.</string>
+    <string name="active">Active profile</string>
+    <string name="activate">Write selection only</string>
+    <string name="write_all">Write all profiles</string>
+    <string name="all_warning">All four profiles and remembered levels in the flashlight will be replaced by the phone settings. P%1$d will be active.</string>
+    <string name="write_one">Write P%1$d</string>
+    <string name="send_with_active">Writing P0 also sets P%1$d as active.</string>
+    <string name="send_only">Writes P%1$d only. Send the P%2$d selection separately.</string>
+    <string name="calibration">Voltmeter calibration</string>
+    <string name="calibration_hint">Unlock, send the measured voltage and run the flashlight voltmeter.</string>
+    <string name="calibration_help">Measure the battery with an external meter. Insert it, enter the reading in volts and send it. The first voltmeter run computes a shared correction that also affects voltage thresholds.</string>
+    <string name="voltage">Battery voltage</string>
+    <string name="volts">V</string>
+    <string name="calibrate">Write voltage</string>
+    <string name="voltage_error">Enter 2.560 to 4.351 V with at most three decimal places.</string>
+    <string-array name="slot1">
+        <item>No action</item>
+        <item>Power</item>
+        <item>Up</item>
+        <item>Down</item>
+        <item>Turbo</item>
+        <item>Moonlight</item>
+        <item>Main</item>
+        <item>Additional</item>
+        <item>Back</item>
+        <item>Battery check</item>
+        <item>Lock</item>
+        <item>Main memory</item>
+        <item>Extra memory</item>
+        <item>Main steps</item>
+        <item>Extra steps</item>
+        <item>Voltmeter</item>
+        <item>Strobe</item>
+        <item>Main beacon</item>
+        <item>Momentary</item>
+        <item>Next profile</item>
+        <item>Profile P0</item>
+        <item>Profile P1</item>
+        <item>Profile P2</item>
+        <item>Profile P3</item>
+        <item>Locator</item>
+        <item>Button light</item>
+        <item>Turn off</item>
+        <item>Toggle PA3 button light</item>
+    </string-array>
+    <string-array name="edges">
+        <item>Wrap</item>
+        <item>Reverse</item>
+        <item>Stop</item>
+    </string-array>
+    <string-array name="ladder_types">
+        <item>Explicit LUT list</item>
+        <item>Limits and LUT step</item>
+    </string-array>
 </resources>

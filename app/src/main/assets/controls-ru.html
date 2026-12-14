@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{color-scheme:light dark;font:16px/1.45 sans-serif}body{margin:16px auto;padding:0 16px 36px;max-width:40rem}
+h1{font-size:1.5rem}h2{font-size:1.13rem;margin-top:1.6em}li{margin:8px 0}ol{padding-left:24px}
+strong{color:#13704e}table{width:100%;border-collapse:collapse;margin:.6rem 0 1.3rem;font-size:.94rem}
+th,td{padding:.5rem .32rem;border-bottom:1px solid #919b9966;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th[scope=row]{font-weight:600}thead th{background:#19885b20}tbody tr:nth-child(even){background:#8888880d}
+.nums td,.nums th{text-align:right;font-variant-numeric:tabular-nums}.nums th:first-child{text-align:left}
+.gestures th[scope=row]{width:4.1rem;white-space:nowrap}.diff{table-layout:fixed}.diff th:first-child{width:4.1rem}
+@media(max-width:360px){th,td{padding:.45rem .22rem}table{font-size:.875rem}}
+@media(prefers-color-scheme:dark){strong{color:#72e2b0}}</style></head><body><h1>Управление Panda UI</h1><p>Жесты указаны для исходных профилей. C означает клик, H — удержание. Для 1C + H кликните один раз, затем нажмите и держите.</p><table class="gestures"><thead><tr><th scope="col">Жест</th><th scope="col">Действие в P0–P3</th></tr></thead><tbody>
+<tr><th scope="row">H</th><td>Из выключенного состояния включить мунлайт. Держите дальше для перехода в основную линейку и увеличения яркости.</td></tr>
+<tr><th scope="row">1C</th><td>Включить основной режим или выключить фонарь</td></tr>
+<tr><th scope="row">1C + H</th><td>Уменьшать яркость. Из Turbo или выключенного состояния начать с верхней ступени. В мунлайте жест не действует.</td></tr>
+<tr><th scope="row">2C</th><td>Включить Turbo или вернуться обратно</td></tr>
+<tr><th scope="row">2C + H</th><td>Вернуться на один шаг. В истории до четырёх состояний.</td></tr>
+<tr><th scope="row">3C</th><td>Включить дополнительный режим или вернуться обратно</td></tr>
+<tr><th scope="row">5C + H</th><td>Перейти к следующему профилю</td></tr>
+<tr><th scope="row">6C</th><td>Заблокировать или разблокировать кнопку</td></tr>
+<tr><th scope="row">7C</th><td>Войти в режим настройки или выйти из него</td></tr>
+</tbody></table><h2>Различия профилей</h2><table class="gestures diff"><thead><tr><th scope="col">Жест</th><th scope="col">P0–P2</th><th scope="col">P3</th></tr></thead><tbody>
+<tr><th scope="row">3C + H</th><td>Переключить память основного режима</td><td>Свет до отпускания</td></tr>
+<tr><th scope="row">4C</th><td>Проверка заряда</td><td>Вольтметр</td></tr>
+<tr><th scope="row">4C + H</th><td>Вольтметр</td><td>Проверка заряда</td></tr>
+<tr><th scope="row">5C</th><td>Маяк кнопки</td><td>Маяк основным светом</td></tr>
+</tbody></table><p>Проверка заряда даёт от одной до пяти вспышек. Вольтметр показывает целые вольты зелёным, десятые — красным. Для выхода нажмите кнопку.</p><h2>Назначение действий</h2><p>Галочка справа от жеста делает его доступным только в режиме настройки. Семь кликов включают и выключают этот режим. Шесть кликов всегда снимают блокировку. Оставьте доступными выключение и выбор профиля.</p>
+<h2>Яркость</h2><p>Для точного задания уровня нажмите LUT. LUT 1–12 используют PA3. Введите ток от 0,187 до 3,28 мА с точкой или запятой. Приложение выберет ближайшую ступень. Например, 0,9 мА соответствует LUT 7. Эти значения доступны для мунлайта, основного и дополнительного режимов и линейки. С LUT 13 действует прежняя шкала. Ток и световой поток расчётные. Память обновляет стартовый уровень при обычном выключении. После отключения памяти старт остаётся прежним. Таблица до восьми ступеней общая для двух режимов.</p><h2>Стартовые уровни LUT</h2><p>В комплектных профилях H из выключенного состояния включает мунлайт, 1C выбирает основной режим, 3C — дополнительный. В таблице указаны номера LUT до изменения настроек и запоминания яркости.</p><table class="nums"><thead><tr><th scope="col">Профиль</th><th scope="col">H</th><th scope="col">1C</th><th scope="col">3C</th></tr></thead><tbody>
+<tr><th scope="row">P0</th><td>27</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P1</th><td>1</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P2</th><td>27</td><td>63</td><td>82</td></tr>
+<tr><th scope="row">P3</th><td>27</td><td>63</td><td>101</td></tr>
+</tbody></table><h2>Расчётный средний ток PA3</h2><table class="nums pa3"><thead><tr><th scope="col">LUT</th><th scope="col">Ток, мкА</th><th scope="col">Ток, мА</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>187</td><td>0,187</td></tr>
+<tr><th scope="row">2</th><td>244</td><td>0,244</td></tr>
+<tr><th scope="row">3</th><td>319</td><td>0,319</td></tr>
+<tr><th scope="row">4</th><td>412</td><td>0,412</td></tr>
+<tr><th scope="row">5</th><td>525</td><td>0,525</td></tr>
+<tr><th scope="row">6</th><td>694</td><td>0,694</td></tr>
+<tr><th scope="row">7</th><td>900</td><td>0,900</td></tr>
+<tr><th scope="row">8</th><td>1162</td><td>1,162</td></tr>
+<tr><th scope="row">9</th><td>1499</td><td>1,499</td></tr>
+<tr><th scope="row">10</th><td>1949</td><td>1,949</td></tr>
+<tr><th scope="row">11</th><td>2530</td><td>2,530</td></tr>
+<tr><th scope="row">12</th><td>3280</td><td>3,280</td></tr>
+</tbody></table><h2>Подсветка на PA3</h2><p><strong>Для Panda44Gekko и Panda PA3 LED.</strong> В профиле включите «Гасить подсветку кнопки на PA3» либо назначьте жесту «Подсветка на PA3 вкл./выкл.». В версиях без поддержки действия 27 оставьте эти настройки выключенными. Старые версии прошивки могут отклонить профиль с новым действием.</p><p>Жест переключает настройку и выключает фонарь. Зелёный сигнал означает, что подсветка будет гаснуть, красный возвращает обычную индикацию. Настройка сохраняется в выбранном профиле. При его повторной записи действует значение с телефона.</p><p>Подсветка гаснет на всех уровнях PA3 от 1 до 12. С LUT 13, при работе вольтметра и в выключенном состоянии действует обычная индикация.</p>
+</body></html>

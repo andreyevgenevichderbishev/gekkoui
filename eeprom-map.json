@@ -1,0 +1,38 @@
+{
+  "firmware": "Panda UI PA3 LED LAB / Gekko Free 1.1",
+  "addressUnit": "byte",
+  "size": 256,
+  "encoding": "Intel HEX",
+  "preserveRange": [0,127],
+  "thermalThresholdLE": 12,
+  "voltmeterCalibrationLE": 14,
+  "activeProfileAddress": 158,
+  "activeProfileValues": [128,160,192,224],
+  "profileBases": [128,160,192,224],
+  "profileSize": 32,
+  "gestures": ["H","1C","1C+H","2C","2C+H","3C","3C+H","4C","4C+H","5C","5C+H","6C"],
+  "actionMask": 127,
+  "setupOnlyMask": 128,
+  "actions": [
+    "none","power","up","down","turbo","moon","main","extra","back","battery",
+    "lock","memoryMain","memoryExtra","discreteMain","discreteExtra","voltmeter",
+    "strobe","beacon","momentary","nextProfile","profile0","profile1","profile2",
+    "profile3","locator","standbyLight","off","togglePa3Dark"
+  ],
+  "fields": {
+    "slots": {"offset":0,"length":12},
+    "moon": {"offset":12,"min":1,"max":120},
+    "main": {"offset":13,"min":1,"max":120},
+    "extra": {"offset":14,"min":1,"max":120},
+    "options": {"offset":15,"bitsLowToHigh":["memoryMain","memoryExtra","discreteMain","discreteExtra","adjustMain","adjustExtra","fastMain","fastExtra"]},
+    "system": {"offset":16,"bitsLowToHigh":["locator","standbyLight","turbo5A","bounce","stop","locked","pa3Dark","reserved"]},
+    "clickTicks": {"offset":17,"min":20,"max":50,"tickMs":10,"presets":[20,30,50]},
+    "low": {"offset":18,"min":1,"max":120},
+    "high": {"offset":19,"min":1,"max":120},
+    "step": {"offset":20,"min":0,"max":120,"explicit":0},
+    "levels": {"offset":21,"length":8,"pad":0,"order":"ascending","first":"low","last":"high"},
+    "turboKey": {"offset":29,"off":0,"on":90},
+    "selectorOrReserved": {"offset":30,"profile0Only":true},
+    "signature":{"offset":31,"value":161}
+  }
+}

@@ -11,16 +11,23 @@ class AppRepository(private val preferences: SharedPreferences) {
         preferences.edit().putString("flashlight_model_id", id).apply()
     }
 
-    fun profile(index: Int): ProfileConfig = ProfileConfig.decode(index, preferences.all["UI$index"])
+    fun active() = preferences.getInt("p4.active",0).coerceIn(0,3)
+    fun saveActive(index: Int) {
+        require(index in 0..3)
+        preferences.edit().putInt("p4.active",index).apply()
+    }
 
+    fun profile(index: Int): ProfileConfig {
+        val raw = preferences.getString("p4.$index", null) ?: return ProfileConfig.default(index)
+        return try {
+            ProfileConfig.parse(index, raw.split(',').map(String::toInt).toIntArray())
+        } catch (_: IllegalArgumentException) { ProfileConfig.default(index) }
+    }
     fun saveProfile(profile: ProfileConfig) = saveProfiles(listOf(profile))
-
-    fun saveProfiles(profiles: List<ProfileConfig>) {
+    fun saveProfiles(profiles: List<ProfileConfig>, active: Int? = null) {
         val editor = preferences.edit()
-        for (profile in profiles) {
-            val encoded = profile.toLegacyValues().joinToString(",", postfix = ",")
-            editor.putString("UI${profile.index}", encoded)
-        }
+        if (active != null) editor.putInt("p4.active",active)
+        for (p in profiles) editor.putString("p4.${p.index}",p.bytes(0).joinToString(","))
         editor.apply()
     }
 

@@ -6,26 +6,30 @@ import android.text.InputFilter
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import kotlin.math.roundToInt
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.Locale
 
 /** Edits either unit and commits both fields to one hardware brightness level. */
 class BrightnessFields(val current: EditText, private val flux: EditText,
                        private var model: FlashlightModel, hideKeyboard: () -> Unit) {
+    var onLevel: (Int) -> Unit = {}
     private var updating = false
     private var editing = false
     private var fluxIsSource = false
     private var displayedLevel = LevelCurrent.MIN_LEVEL
     private val source get() = if (fluxIsSource) flux else current
-    private val inputRange get() = if (fluxIsSource) 1..model.lumensAtMax
-        else LevelCurrent.minMilliamps..LevelCurrent.maxMilliamps
+    private val minValue get() = if (fluxIsSource) roundedFlux(model.lumens(LevelCurrent.minMilliamps))
+        else LevelCurrent.minMilliamps
+    private val maxValue get() = if (fluxIsSource) model.lumensAtMax else LevelCurrent.maxMilliamps
 
     init {
-        val wholeNumbers = InputFilter { text, start, end, dest, dstart, dend ->
-            if ((start until end).all { text[it] in '0'..'9' }) null
-            else dest.subSequence(dstart, dend)
+        val decimal = InputFilter { text, start, end, dest, dstart, dend ->
+            val next = dest.replaceRange(dstart, dend, text.subSequence(start,end))
+            if (next.count { it == '.' || it == ',' } <= 1) null else dest.subSequence(dstart, dend)
         }
         for (field in listOf(current, flux)) {
-            field.filters = arrayOf(wholeNumbers, *field.filters)
+            field.filters = arrayOf(decimal, *field.filters)
             field.addTextChangedListener(watcher(field == flux))
             field.setOnFocusChangeListener { _, focused ->
                 if (!focused && source == field) finishEditing()
@@ -35,8 +39,8 @@ class BrightnessFields(val current: EditText, private val flux: EditText,
                 else {
                     val warning = if (editing && inputValue() == null) {
                         val context = field.context
-                        if (fluxIsSource) context.getString(R.string.flux_error, model.lumensAtMax)
-                        else context.getString(R.string.current_error, inputRange.first, inputRange.last)
+                        context.getString(if (fluxIsSource) R.string.flux_error else R.string.current_error,
+                            format(minValue), maxValue)
                     } else null
                     finishEditing()
                     if (warning != null) field.error = warning
@@ -61,20 +65,31 @@ class BrightnessFields(val current: EditText, private val flux: EditText,
         }
     }
 
-    private fun inputValue(): Int? = source.text.toString().toIntOrNull()?.takeIf { it in inputRange }
+    private fun rawValue() = source.text.toString().replace(',', '.').toDoubleOrNull()
+    private fun inputValue() = rawValue()?.takeIf { it >= minValue && it <= maxValue }
 
-    private fun resolveLevel(value: Int) = if (fluxIsSource) model.nearestLevelForLumens(value)
-        else if (value == LevelCurrent.milliamps(displayedLevel)) displayedLevel
-        else LevelCurrent.nearestLevel(value)
+    private fun resolveLevel(value: Double): Int {
+        val currentMa = LevelCurrent.milliamps(displayedLevel)
+        // Preserve exact LUT selections when several regular levels share a rounded label.
+        if (fluxIsSource) {
+            if (value == roundedFlux(model.lumens(currentMa))) return displayedLevel
+            return model.nearestLevelForLumens(value)
+        }
+        return if (value == currentMa) displayedLevel else LevelCurrent.nearestLevel(value)
+    }
 
     private fun updatePartner() {
-        val milliamps = inputValue()?.let { LevelCurrent.milliamps(resolveLevel(it)) }
+        val milliamps = inputValue()?.let {
+            val level = resolveLevel(it)
+            onLevel(level)
+            LevelCurrent.milliamps(level)
+        }
         updating = true
         try {
             current.error = null
             flux.error = null
-            if (fluxIsSource) current.setText(milliamps?.toString().orEmpty())
-            else flux.setText(milliamps?.let { format(model.lumens(it)) }.orEmpty())
+            if (fluxIsSource) current.setText(milliamps?.let(::format).orEmpty())
+            else flux.setText(milliamps?.let { formatFlux(model.lumens(it)) }.orEmpty())
         } finally { updating = false }
     }
 
@@ -84,18 +99,13 @@ class BrightnessFields(val current: EditText, private val flux: EditText,
             flux.error = null
             return
         }
-        val raw = source.text.toString()
-        val next = if (raw.isEmpty()) displayedLevel else {
-            val range = inputRange
-            val digits = raw.trimStart('0').ifEmpty { "0" }
-            val bounded = (digits.toIntOrNull() ?: range.last).coerceIn(range)
-            resolveLevel(bounded)
-        }
+        val next = rawValue()?.coerceIn(minValue, maxValue.toDouble())?.let(::resolveLevel) ?: displayedLevel
         showLevel(next)
     }
 
     fun showLevel(level: Int) {
         displayedLevel = level
+        onLevel(level)
         editing = false
         fluxIsSource = false
         updating = true
@@ -103,8 +113,8 @@ class BrightnessFields(val current: EditText, private val flux: EditText,
             val milliamps = LevelCurrent.milliamps(level)
             current.error = null
             flux.error = null
-            current.setText(milliamps.toString())
-            flux.setText(format(model.lumens(milliamps)))
+            current.setText(format(milliamps))
+            flux.setText(formatFlux(model.lumens(milliamps)))
         } finally { updating = false }
     }
 
@@ -134,15 +144,21 @@ class BrightnessFields(val current: EditText, private val flux: EditText,
         editing = true
         updating = true
         try {
-            val raw = state.getString("raw").orEmpty()
-            val oldFraction = if (fluxIsSource && ('.' in raw || ',' in raw))
-                raw.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() } else null
-            source.setText(oldFraction?.let(::format) ?: raw)
+            source.setText(state.getString("raw").orEmpty())
         } finally { updating = false }
         updatePartner()
     }
 
     companion object {
-        fun format(value: Double): String = value.roundToInt().toString()
+        fun format(value: Double): String {
+            val number = BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString()
+            return if (Locale.getDefault().language == "ru") number.replace('.', ',') else number
+        }
+
+        private fun roundedFlux(value: Double) = BigDecimal.valueOf(value)
+            .setScale(if (value < 2.0) 3 else 0, RoundingMode.HALF_UP).toDouble()
+
+        fun formatFlux(value: Double) = format(roundedFlux(value))
     }
 }

@@ -65,12 +65,14 @@ class MainActivity : Activity() {
     private lateinit var selectedModel: FlashlightModel
     private lateinit var modelSummary: TextView
     private val tabs = mutableListOf<TextView>()
-    private val modeFields = mutableListOf<AutoCompleteTextView>()
-    private val modeValues = IntArray(9)
-    private lateinit var beacon: Switch
-    private lateinit var backlight: Switch
-    private lateinit var discrete: Switch
-    private lateinit var memory: Switch
+    private val editor by lazy { PandaEditor(this) }
+    private lateinit var moonLevel: BrightnessFields
+    private lateinit var activeField: Spinner
+    private lateinit var voltage: EditText
+    private lateinit var allButton: Button
+    private lateinit var activateButton: Button
+    private lateinit var calibrationButton: Button
+    private val active get() = activeField.selectedItemPosition
     private val drafts = arrayOfNulls<ProfileConfig>(4)
     private var backCallback: OnBackInvokedCallback? = null
     private val repository by lazy { AppRepository(getSharedPreferences("UIs", Context.MODE_PRIVATE)) }
@@ -94,7 +96,8 @@ class MainActivity : Activity() {
             isFocusableInTouchMode = true
         }
         toolbar = Toolbar(this).apply {
-            title = "Gekko UI"
+            tag = "toolbar"
+            title = getString(R.string.app_name)
             setTitleTextColor(color(R.color.ui_text))
             setSubtitleTextColor(color(R.color.ui_muted))
             setBackgroundColor(color(R.color.ui_background))
@@ -140,9 +143,11 @@ class MainActivity : Activity() {
             }
         }
         window.fitContent(root, onKeyboardVisibility)
-        for (i in 0..3) drafts[i] = savedInstanceState?.getIntArray("draft$i")?.let { ProfileConfig.restore(i, it) }
+        for (i in 0..3) drafts[i] = savedInstanceState?.getIntArray("draft$i")?.let { ProfileConfig.parse(i, it) }
         pendingProfileExport = savedInstanceState?.getString("pendingProfileExport")
         selectedProfile = (savedInstanceState?.getInt("profile", 0) ?: 0).coerceIn(0, 3)
+        activeField.setSelection(savedInstanceState?.getInt("active") ?: repository.active())
+        voltage.setText(savedInstanceState?.getString("voltage").orEmpty())
         showProfile(selectedProfile)
         loadSettingsFields()
         if (savedInstanceState?.getBoolean("settings") == true) {
@@ -152,6 +157,7 @@ class MainActivity : Activity() {
             showSettings(true)
         }
         savedInstanceState?.let { state ->
+            state.getBundle("moon")?.let(moonLevel::restore)
             state.getBundle("brightness3")?.let(level3::restore)
                 ?: state.getString("current3_mA")?.let(level3.current::setText)
             state.getBundle("brightness4")?.let(level4::restore)
@@ -281,10 +287,10 @@ class MainActivity : Activity() {
         inputs.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         inputs.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         parent.addView(inputs, LinearLayout.LayoutParams(-1, -2))
-        val current = field(left, getString(R.string.current_input), getString(R.string.milliamps)).apply {
+        val current = field(left, getString(R.string.current_input), getString(R.string.milliamps), decimal = true).apply {
             tag = "${key}_current"; contentDescription = "$label · ${getString(R.string.milliamps)}"
         }
-        val flux = field(right, getString(R.string.flux_input), getString(R.string.lumens)).apply {
+        val flux = field(right, getString(R.string.flux_input), getString(R.string.lumens), decimal = true).apply {
             tag = "${key}_flux"; contentDescription = "$label · ${getString(R.string.lumens)}"
         }
         val fields = BrightnessFields(current, flux, selectedModel, ::hideKeyboard)
@@ -294,9 +300,9 @@ class MainActivity : Activity() {
             setOnClickListener {
                 val model = selectedModel
                 val names = resources.getStringArray(R.array.brightness_preset_names)
-                val options = names.zip(model.presetLumens).mapIndexed { index, (name, lumens) ->
+                val options = names.mapIndexed { index, name ->
                     val current = LevelCurrent.milliamps(LevelCurrent.stockLevels[index])
-                    getString(R.string.brightness_preset_option, name, lumens, current)
+                    getString(R.string.brightness_preset_option, name, BrightnessFields.formatFlux(model.lumens(current)), BrightnessFields.format(current))
                 }.toTypedArray()
                 hideKeyboard()
                 helpDialog?.dismiss()
@@ -309,7 +315,28 @@ class MainActivity : Activity() {
                     .show()
             }
         }
-        parent.addView(presetButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        val selector = button("LUT", true).apply {
+            tag = "${key}_lut"
+            setOnClickListener {
+                hideKeyboard()
+                val list = (1..120).map { n ->
+                    val ma = LevelCurrent.milliamps(n)
+                    "LUT $n   ·   ≈${BrightnessFields.format(ma)} ${getString(R.string.milliamps)}   ·   ≈${BrightnessFields.formatFlux(selectedModel.lumens(ma))} ${getString(R.string.lumens)}"
+                }
+                helpDialog?.dismiss()
+                helpDialog = AlertDialog.Builder(this@MainActivity).setTitle(label)
+                    .setSingleChoiceItems(list.toTypedArray(),fields.level(true)-1) { d,i ->
+                        fields.showLevel(i+1)
+                        d.dismiss()
+                    }.setNegativeButton(android.R.string.cancel,null).show()
+            }
+        }
+        fields.onLevel = { selector.text = "LUT $it" }
+        val controls = row()
+        controls.addView(selector, LinearLayout.LayoutParams(0,-2,2f))
+        controls.addView(presetButton, LinearLayout.LayoutParams(0,-2,3f).apply { marginStart = dp(6) })
+        parent.addView(controls, LinearLayout.LayoutParams(-1,-2))
+
         return fields
     }
 
@@ -321,7 +348,8 @@ class MainActivity : Activity() {
         val page = column()
         val tabRow = row().apply { setPadding(dp(16), dp(8), dp(16), 0) }
         for (i in drafts.indices) {
-            val tab = text("UI $i", 16f).apply {
+            val tab = text("P$i", 16f).apply {
+                tag = "tab$i"
                 gravity = android.view.Gravity.CENTER
                 setTypeface(typeface, Typeface.BOLD)
                 contentDescription = getString(R.string.profile_description, i)
@@ -352,29 +380,36 @@ class MainActivity : Activity() {
         val page = column()
         val (scroller, content) = scroll(page)
         mainScroll = scroller
-        val actions = card(content, getString(R.string.button_actions), getString(R.string.button_legend))
-        val labels = arrayOf("2C", "2C + H", "3C", "3C + H", "4C", "4C + H", "5C", "5C + H", "6C")
-        val options = resources.getStringArray(R.array.slot1).toList()
-        for (i in labels.indices) {
-            modeFields += choice(actions, labels[i], options) { position -> modeValues[i] = position }
-        }
-        val levels = card(content, getString(R.string.brightness_levels))
+        val light = card(content,getString(R.string.brightness_levels))
         modelSummary = text("", 13f, true).apply { setPadding(0, dp(4), 0, dp(8)) }
-        levels.addView(modelSummary)
+        light.addView(modelSummary)
         updateModelSummary()
-        level4 = brightnessFields(levels, getString(R.string.level_4), "main")
-        level3 = brightnessFields(levels, getString(R.string.level_3), "additional")
-        val features = card(content, getString(R.string.flashlight_behavior))
-        fun addToggle(label: Int) = Switch(this).apply {
-            setText(label)
-            textSize = 16f
-            minHeight = dp(52)
-            features.addView(this, LinearLayout.LayoutParams(-1, -2))
-        }
-        beacon = addToggle(R.string.flag_beacon)
-        backlight = addToggle(R.string.flag_backlight)
-        discrete = addToggle(R.string.flag_discrete)
-        memory = addToggle(R.string.flag_memory)
+        moonLevel = brightnessFields(light,getString(R.string.moon),"moon")
+        val primary = card(content,getString(R.string.primary))
+        level4 = brightnessFields(primary,getString(R.string.level_4),"main")
+        editor.mode(primary,0)
+        val additional = card(content,getString(R.string.level_3))
+        level3 = brightnessFields(additional,getString(R.string.level_4),"additional")
+        editor.mode(additional,1)
+        editor.ladder(card(content,getString(R.string.ladder),getString(R.string.ladder_hint)))
+        editor.makeActions(card(content,getString(R.string.button_actions),getString(R.string.button_legend)))
+        editor.behavior(card(content,getString(R.string.flashlight_behavior),getString(R.string.feature_hint)))
+        content.addView(button(getString(R.string.copy_profile), true).apply {
+            tag = "copy_profile"
+            setOnClickListener {
+                val src = try { captureConfig() } catch (e: IllegalArgumentException) {
+                    toast(e.message); return@setOnClickListener
+                }
+                val targets = drafts.indices.filter { it != selectedProfile }
+                helpDialog = AlertDialog.Builder(this@MainActivity).setTitle(R.string.copy_to)
+                    .setItems(targets.map { "P$it" }.toTypedArray()) { _, i ->
+                        val dst = src.copy(index = targets[i])
+                        drafts[dst.index] = dst
+                        repository.saveProfile(dst)
+                        setStatus(getString(R.string.copied,dst.index))
+                    }.setNegativeButton(R.string.cancel,null).show()
+            }
+        },LinearLayout.LayoutParams(-1,-2))
         content.addView(button(getString(R.string.reset_profile), true).apply {
             tag = "reset_profile"
             setOnClickListener { confirmProfileReset() }
@@ -392,12 +427,13 @@ class MainActivity : Activity() {
                     val config = captureConfig()
                     drafts[selectedProfile] = config
                     repository.saveProfile(config)
-                    LegacyProtocol.getConfigBin(config)
+                    repository.saveActive(active)
+                    LegacyProtocol.profile(config,active)
                 }
             }
         }
-        buttons.addView(unlockButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
-        buttons.addView(writeButton, LinearLayout.LayoutParams(0, dp(52), 1f))
+        buttons.addView(unlockButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+        buttons.addView(writeButton, LinearLayout.LayoutParams(0, -2, 1f))
         dock.addView(buttons); page.addView(dock)
         return page
     }
@@ -409,7 +445,7 @@ class MainActivity : Activity() {
         val modelSelector = choice(models, getString(R.string.flashlight_model), catalog.models.map { it.label }) { position ->
             selectedModel = catalog.models[position]
             repository.saveModelId(selectedModel.id)
-            level3.changeModel(selectedModel); level4.changeModel(selectedModel)
+            moonLevel.changeModel(selectedModel); level3.changeModel(selectedModel); level4.changeModel(selectedModel)
             updateModelSummary()
         }
         modelSelector.tag = "flashlight_model"
@@ -428,6 +464,33 @@ class MainActivity : Activity() {
         }
         test.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
         test.addView(text(getString(R.string.test_description), 13f, true).apply { setPadding(0, dp(12), 0, 0) })
+        val banks = card(content,getString(R.string.banks),getString(R.string.bank_hint))
+        activeField = editor.select(banks,getString(R.string.active),(0..3).map { "P$it" },"active")
+        activateButton = button(getString(R.string.activate),true).apply {
+            tag = "activate"
+            setOnClickListener { transmit(this) {
+                repository.saveActive(active)
+                LegacyProtocol.activate(active)
+            } }
+        }
+        banks.addView(activateButton,LinearLayout.LayoutParams(-1,-2))
+        allButton = button(getString(R.string.write_all)).apply {
+            tag = "write_all"
+            setOnClickListener {
+                if (session.isRunning) { session.cancel(); return@setOnClickListener }
+                helpDialog = AlertDialog.Builder(this@MainActivity).setTitle(R.string.write_all)
+                    .setMessage(getString(R.string.all_warning,active))
+                    .setNegativeButton(R.string.cancel,null)
+                    .setPositiveButton(R.string.write) { _,_ ->
+                        transmit(this) {
+                            val profiles = collectProfiles()
+                            repository.saveProfiles(profiles,active)
+                            LegacyProtocol.all(profiles,active)
+                        }
+                    }.show()
+            }
+        }
+        banks.addView(allButton,LinearLayout.LayoutParams(-1,-2))
         val profileFiles = card(content, getString(R.string.profile_export_import))
         profileFiles.addView(button(getString(R.string.export_profiles_eep), true).apply {
             tag = "export_profiles_eep"
@@ -437,6 +500,17 @@ class MainActivity : Activity() {
             tag = "import_profiles_eep"
             setOnClickListener { openProfileImport() }
         }, LinearLayout.LayoutParams(-1, -2))
+        val calibration = card(content,getString(R.string.calibration),getString(R.string.calibration_hint))
+        voltage = field(calibration,getString(R.string.voltage),getString(R.string.volts),true,help=getString(R.string.calibration_help))
+        voltage.tag = "voltage"
+        calibrationButton = button(getString(R.string.calibrate),true).apply {
+            tag = "calibrate"
+            setOnClickListener { transmit(this) {
+                try { LegacyProtocol.calibrate(voltage.text.toString()) }
+                catch (_: IllegalArgumentException) { throw IllegalArgumentException(getString(R.string.voltage_error)) }
+            } }
+        }
+        calibration.addView(calibrationButton,LinearLayout.LayoutParams(-1,-2))
         val dock = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)); setBackgroundColor(color(R.color.ui_surface)) }
         settingsStatus = text(getString(R.string.settings_saved_hint), 12f, true).apply { setPadding(0, 0, 0, dp(8)) }
         dock.addView(settingsStatus)
@@ -470,17 +544,11 @@ class MainActivity : Activity() {
     private fun showProfile(profile: Int) {
         selectedProfile = profile.coerceIn(0, 3)
         val config = drafts[selectedProfile] ?: repository.profile(selectedProfile)
-        val options = resources.getStringArray(R.array.slot1)
-        config.buttonActions.forEachIndexed { index, action ->
-            modeValues[index] = action
-            modeFields[index].setText(options[action], false)
-        }
-        beacon.isChecked = config.beaconEnabled
-        backlight.isChecked = config.backlightEnabled
-        discrete.isChecked = config.discreteAdjustment
-        memory.isChecked = config.memoryEnabled
-        level3.showLevel(config.additionalLevel)
-        level4.showLevel(config.startupLevel)
+        editor.show(config)
+        moonLevel.showLevel(config.moon)
+        level3.showLevel(config.extra)
+        level4.showLevel(config.main)
+        updateTarget()
         tabs.forEachIndexed { index, tab ->
             tab.isSelected = index == selectedProfile
             tab.setTextColor(color(if (tab.isSelected) R.color.ui_accent else R.color.ui_muted))
@@ -492,25 +560,27 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun captureConfig(finalizeBrightness: Boolean = true) = ProfileConfig(
-        index = selectedProfile,
-        buttonActions = modeValues.toList(),
-        beaconEnabled = beacon.isChecked,
-        backlightEnabled = backlight.isChecked,
-        discreteAdjustment = discrete.isChecked,
-        memoryEnabled = memory.isChecked,
-        additionalLevel = level3.level(finalizeBrightness),
-        startupLevel = level4.level(finalizeBrightness),
-    )
+    private fun updateTarget() {
+        writeButton.text = getString(R.string.write_one,selectedProfile)
+        setStatus(if (selectedProfile == 0) getString(R.string.send_with_active, active)
+            else getString(R.string.send_only,selectedProfile,active))
+    }
+
+    private fun captureConfig(finalizeBrightness: Boolean = true) = editor.capture(selectedProfile,
+        moonLevel.level(finalizeBrightness),level4.level(finalizeBrightness),level3.level(finalizeBrightness))
+
+    private fun collectProfiles(): List<ProfileConfig> {
+        drafts[selectedProfile] = captureConfig()
+        return drafts.indices.map { drafts[it] ?: repository.profile(it) }
+    }
 
     @Suppress("DEPRECATION")
     private fun exportProfiles() {
         if (session.isRunning || pendingProfileExport != null) return
         val contents = try {
-            val current = captureConfig()
-            EepromProfileExport.encode(drafts.indices.map { index ->
-                if (index == selectedProfile) current else drafts[index] ?: repository.profile(index)
-            })
+            val profiles = collectProfiles()
+            repository.saveProfiles(profiles,active)
+            EepromProfileExport.encode(profiles,active)
         } catch (error: IllegalArgumentException) {
             toast(error.message)
             return
@@ -521,7 +591,7 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/octet-stream"
-                putExtra(Intent.EXTRA_TITLE, "gekko-ui-profiles.eep")
+                putExtra(Intent.EXTRA_TITLE, "gekko-ui-p4.eep")
             }, EXPORT_PROFILES)
         } catch (_: ActivityNotFoundException) {
             pendingProfileExport = null
@@ -568,12 +638,9 @@ class MainActivity : Activity() {
     }
 
     private fun importProfiles(uri: Uri) {
-        val profiles = try {
+        val file = try {
             val input = contentResolver.openInputStream(uri) ?: throw IOException("Document is unavailable")
             input.bufferedReader().use(EepromProfileImport::read)
-        } catch (error: UnsupportedEepromProfile) {
-            toast(getString(R.string.import_profile_requires_patched, error.profileIndex))
-            return
         } catch (_: IllegalArgumentException) {
             toast(getString(R.string.import_profiles_invalid))
             return
@@ -584,13 +651,15 @@ class MainActivity : Activity() {
             toast(getString(R.string.import_profiles_error))
             return
         }
-        repository.saveProfiles(profiles)
+        val profiles = file.profiles
+        repository.saveProfiles(profiles,file.active)
+        file.active?.let { activeField.setSelection(it) }
         for (profile in profiles) drafts[profile.index] = profile
         if (profiles.any { it.index == selectedProfile }) {
             currentFocus?.clearFocus()
             showProfile(selectedProfile)
         }
-        toast(getString(R.string.import_profiles_loaded, profiles.joinToString(", ") { "UI${it.index}" }))
+        toast(getString(R.string.import_profiles_loaded, profiles.joinToString(", ") { "P${it.index}" }))
     }
 
     private fun reportProfileExportFailure(error: Exception) {
@@ -625,7 +694,7 @@ class MainActivity : Activity() {
         inSettings = show
         mainPage.visibility = if (show) View.GONE else View.VISIBLE
         settingsPage.visibility = if (show) View.VISIBLE else View.GONE
-        toolbar.title = if (show) getString(R.string.transmission_settings) else "Gekko UI"
+        toolbar.title = if (show) getString(R.string.transmission_settings) else getString(R.string.app_name)
         toolbar.subtitle = if (show) getString(R.string.phone_parameters) else null
         toolbar.navigationIcon = if (show) getDrawable(R.drawable.ic_back) else null
         toolbar.navigationContentDescription = getString(R.string.return_profile)
@@ -663,10 +732,11 @@ class MainActivity : Activity() {
     }
     private fun closeSettings() {
         if (!inSettings || session.isRunning) return
-        try { saveSettings(); hideKeyboard(); currentFocus?.clearFocus(); showSettings(false) }
+        try { saveSettings(); repository.saveActive(active); hideKeyboard(); currentFocus?.clearFocus(); showSettings(false); updateTarget() }
         catch (e: Exception) { toast(e.message) }
     }
     private fun finishBrightnessEditing() {
+        moonLevel.finishEditing()
         level3.finishEditing()
         level4.finishEditing()
     }
@@ -739,18 +809,26 @@ class MainActivity : Activity() {
             if (view is ViewGroup) for (i in 0 until view.childCount) update(view.getChildAt(i))
         }
         update(mainPage); update(settingsPage)
-        val actions = listOf(writeButton to R.string.write, testButton to R.string.test_unlock)
+        val actions = listOf(writeButton to R.string.write, testButton to R.string.test_unlock,
+            calibrationButton to R.string.calibrate, allButton to R.string.write_all, activateButton to R.string.activate)
         for ((button, label) in actions) {
             button.isEnabled = !sending || button == cancelButton
-            button.setText(if (button == cancelButton) R.string.cancel else label)
+            button.text = when (button) {
+                cancelButton -> getString(R.string.cancel)
+                writeButton -> getString(R.string.write_one,selectedProfile)
+                else -> getString(label)
+            }
         }
         toolbar.isEnabled = !sending; gear.isEnabled = !sending
         instructions.isEnabled = !sending
         updateBackCallback(sending || inSettings)
     }
     override fun onSaveInstanceState(outState: Bundle) {
-        drafts[selectedProfile] = captureConfig(false)
-        for (i in 0..3) drafts[i]?.let { outState.putIntArray("draft$i", it.toLegacyValues()) }
+        runCatching { captureConfig(false) }.onSuccess { drafts[selectedProfile] = it }
+        outState.putInt("active", active)
+        outState.putString("voltage", voltage.text.toString())
+        outState.putBundle("moon",moonLevel.save())
+        for (i in 0..3) drafts[i]?.let { outState.putIntArray("draft$i", it.bytes(active)) }
         outState.putInt("profile", selectedProfile); outState.putBoolean("settings", inSettings)
         outState.putString("duration", durationField.text.toString()); outState.putString("correction", correctionField.text.toString())
         outState.putString("preparation", preparationField.text.toString())
@@ -767,6 +845,8 @@ class MainActivity : Activity() {
     }
     override fun onStop() {
         started = false
+        runCatching { captureConfig(false) }.onSuccess { drafts[selectedProfile] = it }
+        repository.saveProfiles(drafts.filterNotNull(),active)
         session.cancel()
         helpDialog?.dismiss()
         helpDialog = null

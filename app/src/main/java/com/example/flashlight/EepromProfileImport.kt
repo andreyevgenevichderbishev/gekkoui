@@ -2,14 +2,14 @@ package com.example.flashlight
 
 import java.io.Reader
 
-internal class UnsupportedEepromProfile(val profileIndex: Int) : IllegalArgumentException()
+internal data class ProfileFile(val profiles: List<ProfileConfig>, val active: Int?)
 
 internal object EepromProfileImport {
     private const val EEPROM_SIZE = 256
-    private const val PROFILE_SIZE = 12
+    private const val PROFILE_SIZE = 32
     private const val MAX_FILE_CHARS = 32_768
 
-    fun read(input: Reader): List<ProfileConfig> {
+    fun read(input: Reader): ProfileFile {
         val text = StringBuilder()
         val buffer = CharArray(1024)
         while (true) {
@@ -20,15 +20,15 @@ internal object EepromProfileImport {
         }
         val data = parse(text)
         val profiles = (0..3).mapNotNull { index ->
-            val start = LegacyProtocol.profileAddress(index)
+            val start = ProfileConfig.address(index)
             val bytes = data.copyOfRange(start, start + PROFILE_SIZE)
             if (bytes.all { it == -1 }) null else {
                 require(bytes.none { it == -1 })
-                LegacyProtocol.decodeProfile(index, bytes)
+                ProfileConfig.parse(index, bytes)
             }
         }
         require(profiles.isNotEmpty())
-        return profiles
+        return ProfileFile(profiles, data[ProfileConfig.SELECTOR].takeIf { it >= 0 }?.let(ProfileConfig::selectorIndex))
     }
 
     private fun parse(text: CharSequence): IntArray {

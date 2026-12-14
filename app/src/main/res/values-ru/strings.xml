@@ -1,27 +1,27 @@
 <resources>
     <string name="instructions">Инструкции</string>
-    <string name="gekko_manual">Инструкция Gekko</string>
+    <string name="gekko_manual">Управление Panda UI</string>
     <string name="app_help">Помощь</string>
-    <string name="return_to_app">Вернуться в Gekko UI</string>
+    <string name="return_to_app">Вернуться в Gekko UI P4</string>
     <string name="transmission_busy">Предыдущая передача ещё останавливается. Повторите через несколько секунд.</string>
     <string name="no_flash">Не найдена камера с доступной вспышкой.</string>
     <string name="camera_denied">Система запретила доступ к вспышке. Проверьте настройки конфиденциальности камеры и закройте другие приложения камеры.</string>
-    <string name="app_name">Gekko UI</string>
-    <string name="transmission_settings">Настройки передачи</string>
-    <string name="phone_parameters">Параметры телефона</string>
+    <string name="app_name">Gekko UI P4</string>
+    <string name="transmission_settings">Настройки</string>
+    <string name="phone_parameters">Gekko 1.1 / Indigo 1.7 · Panda UI</string>
     <string name="help_for">Пояснение: %1$s</string>
     <string name="understood">Понятно</string>
-    <string name="profile_description">Профиль UI %1$d</string>
+    <string name="profile_description">Профиль P%1$d</string>
     <string name="button_actions">Действия кнопки</string>
-    <string name="button_legend">C — нажатие · H — удержание</string>
-    <string name="brightness_levels">Ток и поток режимов</string>
+    <string name="button_legend">C — клик, H — удержание. Галочка справа скрывает действие до входа в режим настройки семью кликами.</string>
+    <string name="brightness_levels">Gekko 1.1 / Indigo 1.7 · Panda UI</string>
     <string name="milliamps">мА</string>
-    <string name="current_error">Введите целое число от %1$d до %2$d мА</string>
-    <string name="level_3">Дополнительный</string>
-    <string name="level_4">Стартовый</string>
+    <string name="current_error">Введите значение от %1$s до %2$d мА</string>
+    <string name="level_3">Дополнительный режим</string>
+    <string name="level_4">Стартовая яркость</string>
     <string name="flashlight_behavior">Опции</string>
-    <string name="flag_beacon">Маяк</string>
-    <string name="flag_backlight">Подсветка</string>
+    <string name="flag_beacon">Маяк кнопки при выключении</string>
+    <string name="flag_backlight">Подсветка кнопки при выключении</string>
     <string name="flag_discrete">Дискретные уровни</string>
     <string name="flag_memory">Память режима</string>
     <string name="ready">Готово к передаче</string>
@@ -48,7 +48,7 @@
     <string name="check_settings">Проверьте настройки</string>
     <string name="cancelling">Отмена передачи…</string>
     <string name="waiting">Ожидание %1$s с • затем передача</string>
-    <string name="sent">Отправлено</string>
+    <string name="sent">Отправлено. Проверьте индикатор фонаря.</string>
     <string name="cancelled">Передача отменена</string>
     <string name="torch_unavailable">Вспышка недоступна: %1$s</string>
     <string name="transmission_error">Ошибка передачи: %1$s</string>
@@ -58,26 +58,9 @@
     <string name="error_decimal">Введите число с точкой или запятой, до %1$d знаков после неё</string>
     <string name="error_duration">Введите положительную длительность в допустимом диапазоне</string>
     <string name="error_large_correction">Слишком большая поправка</string>
-    <string-array name="slot1">
-        <item>Пусто</item>
-        <item>Доп. режим</item>
-        <item>Max</item>
-        <item>Строб</item>
-        <item>Проверка батареи</item>
-        <item>Маяк основным</item>
-        <item>Тактический</item>
-        <item>Блокировка</item>
-        <item>Память</item>
-        <item>Дискрет/рампинг</item>
-        <item>Подсветка</item>
-        <item>Маяк подсветкой</item>
-        <item>UI1</item>
-        <item>UI2</item>
-        <item>UI3</item>
-    </string-array>
-    <string name="brightness_presets">Стандартные уровни</string>
+<string name="brightness_presets">Стандартные уровни</string>
     <string name="brightness_preset_title">%1$s · Gekko %2$s</string>
-    <string name="brightness_preset_option">%1$s · %2$d лм · ≈%3$d мА</string>
+    <string name="brightness_preset_option">%1$s · ≈%2$s лм · ≈%3$s мА</string>
     <string-array name="brightness_preset_names">
         <item>Мунлайт</item>
         <item>Слабый</item>
@@ -90,21 +73,99 @@
     <string name="lumens">лм</string>
     <string name="flashlight_model">Модель фонаря</string>
     <string name="model_selection_hint">Выберите модель для расчёта люменов. Токи профилей сохраняются.</string>
-    <string name="model_brightness_summary">%1$s — до %2$d лм при 3 А</string>
-    <string name="flux_error">Введите целое число от 1 до %1$d лм</string>
-    <string name="reset_profile">Сброс к заводским</string>
+    <string name="model_brightness_summary">%1$s · LUT 1–12 для PA3. мА и люмены приблизительные. В фонарь записывается LUT.</string>
+    <string name="flux_error">Введите значение от %1$s до %2$d лм</string>
+    <string name="reset_profile">Восстановить настройки профиля</string>
     <string name="profile_export_import">Экспорт-импорт</string>
     <string name="export_profiles_eep">Сохранить UI (.eep)</string>
     <string name="import_profiles_eep">Загрузить UI (.eep)</string>
     <string name="profile_file_picker_unavailable">Системный выбор файла недоступен.</string>
-    <string name="export_profiles_saved">Профили UI0–UI3 сохранены.</string>
+    <string name="export_profiles_saved">Файл профилей P0–P3 сохранён.</string>
     <string name="export_profiles_error">Не удалось сохранить файл .eep.</string>
     <string name="import_profiles_loaded">Загружены профили %1$s.</string>
     <string name="import_profiles_error">Не удалось прочитать файл .eep.</string>
-    <string name="import_profiles_invalid">Выберите корректный файл .eep с полными настройками хотя бы одного UI.</string>
-    <string name="import_profile_requires_patched">Для загрузки UI %1$d из этого файла нужен Gekko UI Patched.</string>
-    <string name="reset_profile_title">Сбросить UI %1$d?</string>
-    <string name="reset_profile_message">Сбросить этот UI к заводскому состоянию?</string>
+    <string name="import_profiles_invalid">Нужен файл Panda UI с корректными профилями по 32 байта с адреса 0x80.</string>
+<string name="reset_profile_title">Сбросить P%1$d?</string>
+    <string name="reset_profile_message">Вернуть исходные настройки Panda UI для этого профиля в приложении?</string>
     <string name="reset_profile_confirm">Сбросить</string>
-    <string name="reset_profile_done">UI %1$d сброшен. Нажмите «Записать» для передачи в фонарь.</string>
+    <string name="reset_profile_done">P%1$d сброшен на телефоне.</string>
+
+    <string name="primary">Основной режим</string>
+    <string name="moon">Мунлайт</string>
+    <string name="allow_adjust">Регулировка яркости</string>
+    <string name="fast_ramp">Быстрый рампинг</string>
+    <string name="pa3_dark">Гасить подсветку кнопки на PA3 (LUT 1–12)</string>
+    <string name="locked">Блокировка кнопки</string>
+    <string name="edge">На границе</string>
+    <string name="ladder">Линейка яркости</string>
+    <string name="ladder_hint">Границы общие для двух режимов. В списке их задают первая и последняя ступени.</string>
+    <string name="ladder_type">Задать ступени</string>
+    <string name="count">Число ступеней</string>
+    <string name="point">Ступень %1$d</string>
+    <string name="step">Шаг LUT</string>
+    <string name="low">Нижняя граница</string>
+    <string name="high">Верхняя граница</string>
+    <string name="order_error">Задайте ступени по возрастанию без повторов.</string>
+    <string name="range_error">Верхняя граница должна быть не ниже нижней.</string>
+    <string name="click_timeout">Таймаут жеста</string>
+    <string name="feature_hint">По умолчанию Turbo 3 А. Выбор 5 А действует только для действия Turbo.</string>
+    <string name="hidden_action">%1$s только в режиме настройки</string>
+    <string name="copy_profile">Копировать в другой профиль</string>
+    <string name="copy_to">Заменить настройки профиля в приложении</string>
+    <string name="copied">Копия сохранена в P%1$d на телефоне.</string>
+    <string name="banks">Профили P0–P3</string>
+    <string name="bank_hint">Вкладки выбирают профиль для правки. Активный профиль задаёт запуск фонаря и входит в запись P0 и всех профилей.</string>
+    <string name="active">Активный профиль</string>
+    <string name="activate">Записать только выбор профиля</string>
+    <string name="write_all">Записать все профили</string>
+    <string name="all_warning">Все четыре профиля и запомненные яркости в фонаре будут заменены данными телефона. Активным станет P%1$d.</string>
+    <string name="write_one">Записать P%1$d</string>
+    <string name="send_with_active">Запись P0 также выберет активным P%1$d.</string>
+    <string name="send_only">Запись только P%1$d. Выбор P%2$d передаётся отдельно.</string>
+    <string name="calibration">Калибровка вольтметра</string>
+    <string name="calibration_hint">После разблокировки передайте измеренное напряжение и запустите вольтметр на фонаре.</string>
+    <string name="calibration_help">Измерьте напряжение аккумулятора внешним вольтметром. Установите аккумулятор, введите показание в вольтах и отправьте его. При первом запуске вольтметра прошивка вычислит общую поправку напряжения. Она влияет и на пороги защиты.</string>
+    <string name="voltage">Напряжение аккумулятора</string>
+    <string name="volts">В</string>
+    <string name="calibrate">Записать напряжение</string>
+    <string name="voltage_error">Введите от 2,560 до 4,351 В, не более трёх знаков после запятой.</string>
+    <string-array name="slot1">
+        <item>Нет действия</item>
+        <item>Вкл. / выкл.</item>
+        <item>Вверх</item>
+        <item>Вниз</item>
+        <item>Турбо</item>
+        <item>Мунлайт</item>
+        <item>Основной</item>
+        <item>Дополнительный</item>
+        <item>Назад</item>
+        <item>Проверка заряда</item>
+        <item>Блокировка</item>
+        <item>Память основного</item>
+        <item>Память доп.</item>
+        <item>Дискрет основного</item>
+        <item>Дискрет доп.</item>
+        <item>Вольтметр</item>
+        <item>Стробоскоп</item>
+        <item>Маяк светом</item>
+        <item>До отпускания</item>
+        <item>Следующий профиль</item>
+        <item>Профиль P0</item>
+        <item>Профиль P1</item>
+        <item>Профиль P2</item>
+        <item>Профиль P3</item>
+        <item>Маяк кнопки</item>
+        <item>Подсветка кнопки</item>
+        <item>Выключить</item>
+        <item>Подсветка на PA3 вкл./выкл.</item>
+    </string-array>
+    <string-array name="edges">
+        <item>По кругу</item>
+        <item>Реверс</item>
+        <item>Остановка</item>
+    </string-array>
+    <string-array name="ladder_types">
+        <item>Список уровней LUT</item>
+        <item>Границы и шаг LUT</item>
+    </string-array>
 </resources>

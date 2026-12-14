@@ -18,31 +18,35 @@ class FlashlightCatalogTest {
         assertEquals(listOf("1.1W", "1.0"), catalog.models.map { it.label })
         val hp = catalog.model("gekko_1_1w")
         val samsung = catalog.model("gekko_1_0")
-        assertEquals(1100.0, hp.lumens(3000), 0.0)
-        assertEquals(900.0, samsung.lumens(3000), 0.0)
+        assertEquals(1100.0, hp.lumens(3000.0), 0.0)
+        assertEquals(900.0, samsung.lumens(3000.0), 0.0)
         for ((model, expected) in listOf(hp to listOf(1, 36, 120, 350, 1100),
             samsung to listOf(1, 33, 100, 300, 900))) {
             for ((lumens, level) in expected.zip(LevelCurrent.stockLevels)) {
-                val current = LevelCurrent.milliamps(level)
-                assertEquals(level, model.presetLevel(lumens))
+                val current = LevelCurrent.calibration.first { it.first == level }.second.toDouble()
                 assertEquals(lumens.toDouble(), model.lumens(current), 1e-9)
             }
+            for (n in 1..12) {
+                val flux = model.lumens(LevelCurrent.milliamps(n))
+                assertEquals(n, model.nearestLevelForLumens(flux))
+            }
+            assertEquals(12, model.nearestLevelForLumens(1.0))
             val base = model.curve
             val expectedFraction = (base.fraction(500.0) - base.fraction(235.0)) /
                 (base.fraction(740.0) - base.fraction(235.0))
-            val fittedFraction = (model.lumens(500) - model.lumens(235)) /
-                (model.lumens(740) - model.lumens(235))
+            val fittedFraction = (model.lumens(500.0) - model.lumens(235.0)) /
+                (model.lumens(740.0) - model.lumens(235.0))
             assertEquals(expectedFraction, fittedFraction, 1e-9)
         }
     }
     @Test fun integerCurrentsAreMonotonicAndFluxSelectsTheNearestLevel() {
         for (model in catalog().models) {
-            assertEquals(0.0, model.lumens(0), 0.0)
+            assertEquals(0.0, model.lumens(0.0), 0.0)
             for (current in 3..3000) {
-                assertTrue(model.lumens(current) > model.lumens(current - 1))
+                assertTrue(model.lumens(current.toDouble()) > model.lumens(current - 1.0))
             }
             for (flux in 1..model.lumensAtMax) {
-                val level = model.nearestLevelForLumens(flux)
+                val level = model.nearestLevelForLumens(flux.toDouble())
                 val distance = kotlin.math.abs(model.lumens(LevelCurrent.milliamps(level)) - flux)
                 for (candidate in LevelCurrent.MIN_LEVEL..LevelCurrent.MAX_LEVEL) {
                     val otherDistance = kotlin.math.abs(model.lumens(LevelCurrent.milliamps(candidate)) - flux)
@@ -54,9 +58,9 @@ class FlashlightCatalogTest {
     @Test fun syntheticModelWorksWithTheSameInterpolationAndInverse() {
         val curve = LedCurve(listOf(0.0 to 0.0, 1000.0 to 0.5, 3000.0 to 1.0))
         val custom = FlashlightModel("future", "Future", 2000, curve)
-        assertEquals(500.0, custom.lumens(500), 0.0)
-        assertEquals(1500.0, custom.lumens(2000), 0.0)
-        assertEquals(LevelCurrent.nearestLevel(2000), custom.nearestLevelForLumens(1500))
+        assertEquals(500.0, custom.lumens(500.0), 0.0)
+        assertEquals(1500.0, custom.lumens(2000.0), 0.0)
+        assertEquals(LevelCurrent.nearestLevel(2000.0), custom.nearestLevelForLumens(1500.0))
         assertEquals("future", FlashlightCatalog(listOf(custom), "future").model("unknown").id)
     }
     @Test fun modelPreferenceSurvivesAndUnknownOrWrongTypesFallBack() {
@@ -78,7 +82,7 @@ class FlashlightCatalogTest {
         }
         val model = catalog().models.first()
         for (value in listOf(0, -1, 1101)) {
-            try { model.nearestLevelForLumens(value); fail("Invalid flux") } catch (_: IllegalArgumentException) { }
+            try { model.nearestLevelForLumens(value.toDouble()); fail("Invalid flux") } catch (_: IllegalArgumentException) { }
         }
     }
 }
